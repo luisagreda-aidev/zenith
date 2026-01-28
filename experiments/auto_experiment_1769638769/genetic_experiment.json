@@ -1,0 +1,137 @@
+{
+  "experiment_type": "genetic",
+  "timestamp": "2026-01-28T22:19:46.933619",
+  "results": {
+    "type": "genetic",
+    "timestamp": "2026-01-28T22:19:46.933578",
+    "neuron_id": "f6d937187882c71b",
+    "formula": "mish(abs((exp(x) - srau(x))))",
+    "fitness": 41.18021499591165,
+    "benchmark_results": {
+      "gradient_health": {
+        "score": 39.99999999902819,
+        "status": "POOR",
+        "metrics": {
+          "grad_mean": 2.3643852500865314e-11,
+          "grad_std": 1.9436217912893738e-10,
+          "grad_max": 5.844871697746612e-09
+        }
+      },
+      "expressiveness": {
+        "score": 0.0,
+        "status": "ERROR",
+        "reason": "Expected weight to be a vector of size equal to the number of channels in input, but got weight of shape [1] and input of shape [4, 16, 1, 1]"
+      },
+      "training_speed": {
+        "score": 0,
+        "status": "SLOW",
+        "metrics": {
+          "epochs_to_90": 50,
+          "final_accuracy": 36.60000264644623
+        }
+      },
+      "generalization": {
+        "score": 91.9999971985817,
+        "status": "GOOD",
+        "metrics": {
+          "train_accuracy": 13.000001013278961,
+          "test_accuracy": 8.999999612569809,
+          "generalization_gap": 4.000001400709152
+        }
+      },
+      "robustness": {
+        "score": 100.0,
+        "status": "ROBUST",
+        "metrics": {
+          "clean_accuracy": 10.499999672174454,
+          "noisy_accuracy": 10.499999672174454,
+          "degradation": 0.0,
+          "accuracy_curve": [
+            10.499999672174454,
+            10.499999672174454,
+            10.499999672174454,
+            10.499999672174454,
+            10.499999672174454
+          ]
+        }
+      },
+      "computational_cost": {
+        "score": 85.07385063171387,
+        "status": "EFFICIENT",
+        "metrics": {
+          "latency_ms": 0.20852088928222656,
+          "throughput": 153461.8431282872,
+          "memory_mb": 27.76708984375
+        }
+      },
+      "aggregate_score": 52.845641304887295
+    },
+    "parameters": {
+      "population_size": 20,
+      "generations": 10,
+      "max_depth": 4
+    }
+  },
+  "evolution_history": [
+    {
+      "generation": 1,
+      "best_fitness": 39.54112116444121,
+      "avg_fitness": -193.8770901360146,
+      "best_formula": "relu(sin(x))"
+    },
+    {
+      "generation": 2,
+      "best_fitness": 34.87331611756391,
+      "avg_fitness": -42.65546177263053,
+      "best_formula": "mish(abs((exp(0.20) - srau(x))))"
+    },
+    {
+      "generation": 3,
+      "best_fitness": 35.572873058852565,
+      "avg_fitness": -91.69070363774733,
+      "best_formula": "mish(abs((exp(0.20) - srau(x))))"
+    },
+    {
+      "generation": 4,
+      "best_fitness": 34.87339738858864,
+      "avg_fitness": -143.017610469674,
+      "best_formula": "mish(abs((exp(0.20) - srau(x))))"
+    },
+    {
+      "generation": 5,
+      "best_fitness": 34.873527445219075,
+      "avg_fitness": -41.78622178729474,
+      "best_formula": "mish(abs((exp(0.20) - srau(x))))"
+    },
+    {
+      "generation": 6,
+      "best_fitness": 34.873258846474535,
+      "avg_fitness": 8.287317626981245,
+      "best_formula": "mish(abs((exp(0.20) - srau(x))))"
+    },
+    {
+      "generation": 7,
+      "best_fitness": 34.87474354142284,
+      "avg_fitness": -91.93277723531013,
+      "best_formula": "mish(abs((exp(0.25) - srau(x))))"
+    },
+    {
+      "generation": 8,
+      "best_fitness": 41.18021499591165,
+      "avg_fitness": -91.59818340648134,
+      "best_formula": "mish(abs((exp(x) - srau(x))))"
+    },
+    {
+      "generation": 9,
+      "best_fitness": 34.88003419225869,
+      "avg_fitness": -43.28343308531531,
+      "best_formula": "mish(abs((exp(x) - srau(x))))"
+    },
+    {
+      "generation": 10,
+      "best_fitness": 36.92402531174008,
+      "avg_fitness": -47.290636399858805,
+      "best_formula": "mish(abs((exp(0.20) - abs((exp(0.20) - srau(x))))))"
+    }
+  ]
+}

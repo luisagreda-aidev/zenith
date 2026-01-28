@@ -1,0 +1,14 @@
+{
+  "updated": "2026-01-28T22:05:57.301609",
+  "top_neurons": [
+    {
+      "rank": 1,
+      "id": "2e239ccedc21ab4e",
+      "name": "Hybrid_nas_20260128_220557",
+      "formula": "{'type': 'darts', 'operation': 'mish', 'index': 8}",
+      "source": "hybrid",
+      "score": 71.90664750503169,
+      "timestamp": "2026-01-28T22:05:57.301079"
+    }
+  ]
+}

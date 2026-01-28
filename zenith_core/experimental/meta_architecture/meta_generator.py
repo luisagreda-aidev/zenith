@@ -63,7 +63,7 @@ class MetaArchitectureGenerator(nn.Module):
             nn.GroupNorm(base_channels // 4, base_channels),
             nn.GELU(),
             nn.MaxPool2d(3, stride=2, padding=1)
-        )
+        ).to(self.device)
         
         # Arquitectura generada
         self.architecture = None
@@ -110,15 +110,17 @@ class MetaArchitectureGenerator(nn.Module):
         layers = []
         current_channels = self.base_channels
         
+        # IMPORTANTE: Todos los bloques deben moverse a device
+        
         # Fase 1: Extracción de features con meta-bloques
         for i in range(depth // 4):
             # Alternar entre diferentes tipos de bloques
             if i % 3 == 0:
-                block = create_meta_block('adaptive_residual', current_channels)
+                block = create_meta_block('adaptive_residual', current_channels).to(self.device)
             elif i % 3 == 1:
-                block = create_meta_block('dynamic_dense', current_channels, growth_rate=32)
+                block = create_meta_block('dynamic_dense', current_channels, growth_rate=32).to(self.device)
             else:
-                block = create_meta_block('fractal', current_channels)
+                block = create_meta_block('fractal', current_channels).to(self.device)
             
             layers.append(block)
             
@@ -130,27 +132,27 @@ class MetaArchitectureGenerator(nn.Module):
         # Fase 2: Procesamiento con meta-neuronas
         for i in range(depth // 4):
             if i % 4 == 0:
-                neuron = create_meta_neuron('attention', current_channels, num_heads=4)
+                neuron = create_meta_neuron('attention', current_channels, num_heads=4).to(self.device)
             elif i % 4 == 1:
-                neuron = create_meta_neuron('liquid', current_channels)
+                neuron = create_meta_neuron('liquid', current_channels).to(self.device)
             elif i % 4 == 2:
-                neuron = create_meta_neuron('hyper', current_channels)
+                neuron = create_meta_neuron('hyper', current_channels).to(self.device)
             else:
-                neuron = create_meta_neuron('memory', current_channels)
+                neuron = create_meta_neuron('memory', current_channels).to(self.device)
             
             layers.append(neuron)
         
         # Fase 3: Refinamiento con bloques adaptativos
         for i in range(depth // 4):
             if i % 2 == 0:
-                block = create_meta_block('neural_ode', current_channels)
+                block = create_meta_block('neural_ode', current_channels).to(self.device)
             else:
-                block = create_meta_block('adaptive_depth', current_channels, max_depth=5)
+                block = create_meta_block('adaptive_depth', current_channels, max_depth=5).to(self.device)
             
             layers.append(block)
         
         # Fase 4: Superposición cuántica final
-        layers.append(create_meta_block('quantum', current_channels, num_architectures=4))
+        layers.append(create_meta_block('quantum', current_channels, num_architectures=4).to(self.device))
         
         # Head (clasificación)
         head = nn.Sequential(
@@ -160,7 +162,7 @@ class MetaArchitectureGenerator(nn.Module):
             nn.GELU(),
             nn.Dropout(0.5),
             nn.Linear(current_channels // 2, self.num_classes)
-        )
+        ).to(self.device)
         
         layers.append(head)
         
@@ -177,7 +179,7 @@ class MetaArchitectureGenerator(nn.Module):
         
         # Usar Neural ODE blocks para profundidad continua
         for i in range(depth):
-            layers.append(create_meta_block('neural_ode', current_channels))
+            layers.append(create_meta_block('neural_ode', current_channels).to(self.device))
             
             # Downsampling cada 10 capas
             if i % 10 == 9 and i < depth - 1:
@@ -189,7 +191,7 @@ class MetaArchitectureGenerator(nn.Module):
             nn.AdaptiveAvgPool2d(1),
             nn.Flatten(),
             nn.Linear(current_channels, self.num_classes)
-        )
+        ).to(self.device).to(self.device)
         
         layers.append(head)
         
@@ -252,7 +254,7 @@ class MetaArchitectureGenerator(nn.Module):
         
         # Múltiples niveles fractales
         for level in range(fractal_depth):
-            layers.append(create_meta_block('fractal', current_channels, num_columns=3, depth=3))
+            layers.append(create_meta_block('fractal', current_channels, num_columns=3, depth=3).to(self.device))
             
             # Downsampling entre niveles
             if level < fractal_depth - 1:
@@ -281,7 +283,7 @@ class MetaArchitectureGenerator(nn.Module):
         
         # Múltiples capas de superposición
         for i in range(5):
-            layers.append(create_meta_block('quantum', current_channels, num_architectures=num_superpositions))
+            layers.append(create_meta_block('quantum', current_channels, num_architectures=num_superpositions).to(self.device))
             
             # Downsampling
             if i < 4:

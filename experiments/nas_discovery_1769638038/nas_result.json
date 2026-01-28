@@ -1,0 +1,204 @@
+{
+  "timestamp": "2026-01-28T22:07:20.412352",
+  "result": {
+    "type": "nas",
+    "strategy": "darts",
+    "timestamp": "2026-01-28T22:07:20.412321",
+    "neuron_id": "17489f7523db2b11",
+    "architecture": {
+      "type": "darts",
+      "operation": "gaussian",
+      "index": 9
+    },
+    "benchmark_results": {
+      "gradient_health": {
+        "score": 39.999999999999986,
+        "status": "POOR",
+        "metrics": {
+          "grad_mean": 1.7622827517069098e-15,
+          "grad_std": 2.3133719163112142e-15,
+          "grad_max": 1.2531003727614225e-14
+        }
+      },
+      "expressiveness": {
+        "score": 99.61433423838268,
+        "status": "PASS",
+        "metrics": {
+          "xor_accuracy": 100.0,
+          "spiral_accuracy": 98.99999499320984,
+          "sine_mse": 0.0015699227806180716
+        }
+      },
+      "training_speed": {
+        "score": 0,
+        "status": "SLOW",
+        "metrics": {
+          "epochs_to_90": 50,
+          "final_accuracy": 12.10000067949295
+        }
+      },
+      "generalization": {
+        "score": 97.79999852180481,
+        "status": "GOOD",
+        "metrics": {
+          "train_accuracy": 10.600000619888306,
+          "test_accuracy": 9.49999988079071,
+          "generalization_gap": 1.1000007390975952
+        }
+      },
+      "robustness": {
+        "score": 100.0,
+        "status": "ROBUST",
+        "metrics": {
+          "clean_accuracy": 9.49999988079071,
+          "noisy_accuracy": 9.49999988079071,
+          "degradation": 0.0,
+          "accuracy_curve": [
+            9.49999988079071,
+            9.49999988079071,
+            9.49999988079071,
+            9.49999988079071,
+            9.49999988079071
+          ]
+        }
+      },
+      "computational_cost": {
+        "score": 94.12197637557983,
+        "status": "EFFICIENT",
+        "metrics": {
+          "latency_ms": 0.0937199592590332,
+          "throughput": 341442.7433920985,
+          "memory_mb": 10.81884765625
+        }
+      },
+      "aggregate_score": 71.92271818929454
+    },
+    "parameters": {
+      "strategy": "darts",
+      "epochs": 15,
+      "num_channels": 16
+    }
+  },
+  "search_history": [
+    {
+      "epoch": 0,
+      "accuracy": 6.333333333333333,
+      "architecture": [
+        "gaussian",
+        9
+      ]
+    },
+    {
+      "epoch": 1,
+      "accuracy": 6.333333333333333,
+      "architecture": [
+        "gaussian",
+        9
+      ]
+    },
+    {
+      "epoch": 2,
+      "accuracy": 6.333333333333333,
+      "architecture": [
+        "gaussian",
+        9
+      ]
+    },
+    {
+      "epoch": 3,
+      "accuracy": 6.333333333333333,
+      "architecture": [
+        "gaussian",
+        9
+      ]
+    },
+    {
+      "epoch": 4,
+      "accuracy": 5.666666666666667,
+      "architecture": [
+        "gaussian",
+        9
+      ]
+    },
+    {
+      "epoch": 5,
+      "accuracy": 6.333333333333333,
+      "architecture": [
+        "gaussian",
+        9
+      ]
+    },
+    {
+      "epoch": 6,
+      "accuracy": 6.0,
+      "architecture": [
+        "gaussian",
+        9
+      ]
+    },
+    {
+      "epoch": 7,
+      "accuracy": 6.333333333333333,
+      "architecture": [
+        "gaussian",
+        9
+      ]
+    },
+    {
+      "epoch": 8,
+      "accuracy": 6.333333333333333,
+      "architecture": [
+        "gaussian",
+        9
+      ]
+    },
+    {
+      "epoch": 9,
+      "accuracy": 10.0,
+      "architecture": [
+        "gaussian",
+        9
+      ]
+    },
+    {
+      "epoch": 10,
+      "accuracy": 8.333333333333334,
+      "architecture": [
+        "gaussian",
+        9
+      ]
+    },
+    {
+      "epoch": 11,
+      "accuracy": 6.666666666666667,
+      "architecture": [
+        "gaussian",
+        9
+      ]
+    },
+    {
+      "epoch": 12,
+      "accuracy": 7.0,
+      "architecture": [
+        "gaussian",
+        9
+      ]
+    },
+    {
+      "epoch": 13,
+      "accuracy": 9.666666666666666,
+      "architecture": [
+        "gaussian",
+        9
+      ]
+    },
+    {
+      "epoch": 14,
+      "accuracy": 8.333333333333334,
+      "architecture": [
+        "gaussian",
+        9
+      ]
+    }
+  ]
+}

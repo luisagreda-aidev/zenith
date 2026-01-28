@@ -1,0 +1,137 @@
+{
+  "experiment_type": "genetic",
+  "timestamp": "2026-01-28T22:10:03.541619",
+  "results": {
+    "type": "genetic",
+    "timestamp": "2026-01-28T22:10:03.541571",
+    "neuron_id": "6af0b91e94459baf",
+    "formula": "(abs(sin((x * x))) max (relu((x + x)) min (1.03 / (x min 0.13))))",
+    "fitness": 40.3997425663159,
+    "benchmark_results": {
+      "gradient_health": {
+        "score": 28.25933506218621,
+        "status": "POOR",
+        "metrics": {
+          "grad_mean": 8.793971061706543,
+          "grad_std": 21.26848793029785,
+          "grad_max": 323.24200439453125
+        }
+      },
+      "expressiveness": {
+        "score": 0.0,
+        "status": "ERROR",
+        "reason": "Expected weight to be a vector of size equal to the number of channels in input, but got weight of shape [1] and input of shape [4, 16, 1, 1]"
+      },
+      "training_speed": {
+        "score": 0,
+        "status": "SLOW",
+        "metrics": {
+          "epochs_to_90": 50,
+          "final_accuracy": 26.100000739097595
+        }
+      },
+      "generalization": {
+        "score": 113.59999775886536,
+        "status": "GOOD",
+        "metrics": {
+          "train_accuracy": 9.200000762939453,
+          "test_accuracy": 15.999999642372131,
+          "generalization_gap": -6.799998879432678
+        }
+      },
+      "robustness": {
+        "score": 100.0,
+        "status": "ROBUST",
+        "metrics": {
+          "clean_accuracy": 14.000000059604645,
+          "noisy_accuracy": 14.000000059604645,
+          "degradation": 0.0,
+          "accuracy_curve": [
+            14.000000059604645,
+            14.000000059604645,
+            14.000000059604645,
+            14.000000059604645,
+            14.000000059604645
+          ]
+        }
+      },
+      "computational_cost": {
+        "score": 78.8099102973938,
+        "status": "EFFICIENT",
+        "metrics": {
+          "latency_ms": 0.22693395614624023,
+          "throughput": 141010.18879421745,
+          "memory_mb": 40.11083984375
+        }
+      },
+      "aggregate_score": 53.44487385307423
+    },
+    "parameters": {
+      "population_size": 20,
+      "generations": 10,
+      "max_depth": 4
+    }
+  },
+  "evolution_history": [
+    {
+      "generation": 1,
+      "best_fitness": 35.7705026282539,
+      "avg_fitness": -95.60909582054862,
+      "best_formula": "(abs(sin((x * x))) max (relu((1.39 + x)) min (1.03 / (x min 0.13))))"
+    },
+    {
+      "generation": 2,
+      "best_fitness": 37.171300293907706,
+      "avg_fitness": -91.6115641323462,
+      "best_formula": "(abs(sin((x * x))) max (relu((1.39 + x)) min (1.03 / (x min 0.13))))"
+    },
+    {
+      "generation": 3,
+      "best_fitness": 37.250447700874766,
+      "avg_fitness": -44.02277945853715,
+      "best_formula": "(abs(sin((x * x))) max (relu((x + x)) min (1.03 / (x min 0.13))))"
+    },
+    {
+      "generation": 4,
+      "best_fitness": 39.35070234580818,
+      "avg_fitness": -41.452703615918544,
+      "best_formula": "(abs(sin((x * x))) max (relu((x + x)) min (1.03 / (x min 0.13))))"
+    },
+    {
+      "generation": 5,
+      "best_fitness": 39.000059665986164,
+      "avg_fitness": 8.204159699767853,
+      "best_formula": "(abs(sin((x * x))) max (relu((x + x)) min (1.03 / (x min 0.13))))"
+    },
+    {
+      "generation": 6,
+      "best_fitness": 37.95027021464167,
+      "avg_fitness": 7.309257658342053,
+      "best_formula": "(abs(sin((x * x))) max (relu((x + x)) min (1.03 / (0.13 min 0.13))))"
+    },
+    {
+      "generation": 7,
+      "best_fitness": 38.99906606089647,
+      "avg_fitness": 8.2949466696881,
+      "best_formula": "(abs(sin((x * x))) max (relu((x + x)) min (1.03 / (x min 0.13))))"
+    },
+    {
+      "generation": 8,
+      "best_fitness": 40.3997425663159,
+      "avg_fitness": -41.283650854244634,
+      "best_formula": "(abs(sin((x * x))) max (relu((x + x)) min (1.03 / (x min 0.13))))"
+    },
+    {
+      "generation": 9,
+      "best_fitness": 37.95036594655603,
+      "avg_fitness": 8.26845146273312,
+      "best_formula": "(abs(sin((x * x))) max (relu((x + x)) min (1.03 / (x min 0.13))))"
+    },
+    {
+      "generation": 10,
+      "best_fitness": 36.89961453050993,
+      "avg_fitness": 4.749275509644123,
+      "best_formula": "(abs(sin((x * x))) max (relu((x + x)) min (1.03 / (x min 0.13))))"
+    }
+  ]
+}

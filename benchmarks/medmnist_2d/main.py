@@ -3,8 +3,9 @@ import torch
 import torch.nn as nn
 import torch.optim as optim
 import os
-import subprocess
 import sys
+import time
+import json
 
 # Import Zenith Core
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '../../')))
@@ -12,77 +13,74 @@ from zenith_core.telemetry import ZenithTelemetry
 from benchmarks.medmnist_2d.dataset import get_loader
 from benchmarks.medmnist_2d.models import ZenithNet2D
 
-def init_git():
-    """Cumpliendo el mandato: Git debe existir en zenith/"""
-    root = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../'))
-    if not os.path.exists(os.path.join(root, '.git')):
-        print("🔧 Inicializando Repositorio GIT Maestro en zenith/...")
-        subprocess.run(['git', 'init'], cwd=root)
-        subprocess.run(['git', 'add', '.'], cwd=root)
-        subprocess.run(['git', 'commit', '-m', 'Initial Zenith System Deployment'], cwd=root)
+class ZenithTrainer:
+    def __init__(self, dataset, batch_size, lr, device, compile_model=False, trial_id=None):
+        self.device = device
+        self.dataset = dataset
+        self.trial_id = trial_id
+        
+        # Data
+        self.loaders, self.n_channels, self.n_classes = get_loader(dataset, batch_size)
+        
+        # Model
+        self.model = ZenithNet2D(self.n_channels, self.n_classes).to(device)
+        if compile_model:
+            print(f"⚡ [Trial {trial_id}] Compilando Modelo JIT...")
+            self.model = torch.compile(self.model, mode="max-autotune")
+            
+        # Optimizer
+        self.optimizer = optim.AdamW(self.model.parameters(), lr=lr, weight_decay=1e-2)
+        self.criterion = nn.CrossEntropyLoss()
+        self.scheduler = optim.lr_scheduler.OneCycleLR(
+            self.optimizer, max_lr=lr, 
+            steps_per_epoch=len(self.loaders['train']), epochs=10 # Base cycle
+        )
 
-def main():
-    parser = argparse.ArgumentParser(description="Zenith MedMNIST 2D Solver")
-    parser.add_argument("--dataset", type=str, default="pathmnist", help="MedMNIST dataset code")
-    parser.add_argument("--epochs", type=int, default=20)
-    parser.add_argument("--batch_size", type=int, default=128)
-    parser.add_argument("--lr", type=float, default=0.001)
-    args = parser.parse_args()
-
-    # 1. Setup
-    init_git()
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    print(f"🚀 ZENITH SYSTEM STARTUP | Dataset: {args.dataset} | Device: {device}")
-    
-    # 2. Data & Model
-    loaders, n_channels, n_classes = get_loader(args.dataset, args.batch_size)
-    model = ZenithNet2D(n_channels, n_classes).to(device)
-    
-    # 3. Optimizer
-    optimizer = optim.AdamW(model.parameters(), lr=args.lr)
-    criterion = nn.CrossEntropyLoss()
-    scheduler = optim.lr_scheduler.OneCycleLR(optimizer, max_lr=args.lr, 
-                                              steps_per_epoch=len(loaders['train']), 
-                                              epochs=args.epochs)
-    
-    # 4. Telemetry
-    telemetry = ZenithTelemetry(f"medmnist2d_{args.dataset}")
-    
-    # 5. Training Loop
-    for epoch in range(1, args.epochs + 1):
-        model.train()
+    def run_epoch(self):
+        self.model.train()
         train_loss = 0
-        for x, y in loaders['train']:
-            x, y = x.to(device), y.to(device).squeeze()
+        for x, y in self.loaders['train']:
+            x, y = x.to(self.device, non_blocking=True), y.to(self.device, non_blocking=True).squeeze()
             
-            optimizer.zero_grad()
-            out = model(x)
-            loss = criterion(out, y)
+            self.optimizer.zero_grad(set_to_none=True)
+            out = self.model(x)
+            loss = self.criterion(out, y)
             loss.backward()
-            optimizer.step()
-            scheduler.step()
+            self.optimizer.step()
+            self.scheduler.step()
             train_loss += loss.item()
-            
-        # Validation
-        model.eval()
+        return train_loss / len(self.loaders['train'])
+
+    def validate(self):
+        self.model.eval()
         correct = 0
         total = 0
         with torch.no_grad():
-            for x, y in loaders['val']:
-                x, y = x.to(device), y.to(device).squeeze()
-                out = model(x)
+            for x, y in self.loaders['val']:
+                x, y = x.to(self.device, non_blocking=True), y.to(self.device, non_blocking=True).squeeze()
+                out = self.model(x)
                 pred = out.argmax(dim=1)
                 correct += (pred == y).sum().item()
                 total += y.size(0)
-        
-        val_acc = 100 * correct / total
-        
-        # Log & Save
-        is_best = telemetry.log(epoch, train_loss/len(loaders['train']), val_acc)
-        if is_best:
-            torch.save(model.state_dict(), os.path.join(telemetry.log_dir, "best_model.pth"))
+        return 100 * correct / total
 
-    print("🏁 Misión Cumplida.")
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--dataset", type=str, default="pathmnist")
+    parser.add_argument("--epochs", type=int, default=20)
+    parser.add_argument("--batch_size", type=int, default=256)
+    parser.add_argument("--lr", type=float, default=0.001)
+    parser.add_argument("--compile", action="store_true")
+    args = parser.parse_args()
+
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    trainer = ZenithTrainer(args.dataset, args.batch_size, args.lr, device, args.compile)
+    telemetry = ZenithTelemetry(f"zenith_manual_{args.dataset}")
+
+    for epoch in range(1, args.epochs + 1):
+        loss = trainer.run_epoch()
+        acc = trainer.validate()
+        telemetry.log(epoch, loss, acc)
 
 if __name__ == "__main__":
     main()

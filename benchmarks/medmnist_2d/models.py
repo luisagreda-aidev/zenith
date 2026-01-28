@@ -1,12 +1,13 @@
 import torch
 import torch.nn as nn
 from zenith_core.layers.omni import OmniNeuron
+from zenith_core.layers.kan import ZenithKANLayer
 
 class ZenithBlock(nn.Module):
     def __init__(self, in_c, out_c, kernel=3, stride=1):
         super().__init__()
         self.conv = nn.Conv2d(in_c, out_c, kernel, stride=stride, padding=kernel//2, bias=False)
-        # La magia ocurre aquí: No hay ReLU. Hay una Neurona Cognitiva.
+        # Neurona Cognitiva (Sin ReLU)
         self.omni = OmniNeuron(out_c) 
         self.pool = nn.MaxPool2d(2) if stride==1 else nn.Identity()
         
@@ -15,8 +16,10 @@ class ZenithBlock(nn.Module):
 
 class ZenithNet2D(nn.Module):
     """
-    Arquitectura Pura Zenith.
-    Demostración de que las activaciones adaptativas superan a las estáticas.
+    ZenithNet V2 (Singularity Edition).
+    Features:
+    - Omni-Neurons for spatial feature extraction.
+    - Kolmogorov-Arnold Networks (KANs) for logical reasoning (Classification).
     """
     def __init__(self, in_channels, num_classes, base_dim=32):
         super().__init__()
@@ -28,11 +31,17 @@ class ZenithNet2D(nn.Module):
             ZenithBlock(base_dim*4, base_dim*8)       # 3 -> 1 (aprox)
         )
         
-        self.classifier = nn.Sequential(
-            nn.AdaptiveAvgPool2d(1),
-            nn.Flatten(),
-            nn.Linear(base_dim*8, num_classes)
+        self.global_pool = nn.AdaptiveAvgPool2d(1)
+        
+        # EL CEREBRO MATEMÁTICO: Reemplazamos MLP con KAN
+        self.classifier = ZenithKANLayer(
+            in_features=base_dim*8, 
+            out_features=num_classes,
+            grid_size=5,
+            spline_order=3
         )
         
     def forward(self, x):
-        return self.classifier(self.features(x))
+        feats = self.features(x)
+        feats = self.global_pool(feats).flatten(1)
+        return self.classifier(feats)

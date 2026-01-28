@@ -1,0 +1,14 @@
+{
+  "updated": "2026-01-28T22:05:48.385408",
+  "top_neurons": [
+    {
+      "rank": 1,
+      "id": "17489f7523db2b11",
+      "name": "NAS_darts_20260128_220548",
+      "formula": "{'type': 'darts', 'operation': 'gaussian', 'index': 9}",
+      "source": "nas",
+      "score": 73.2502140014096,
+      "timestamp": "2026-01-28T22:05:48.384645"
+    }
+  ]
+}

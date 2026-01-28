@@ -1,0 +1,76 @@
+{
+  "neuron_id": "74982706e94ca1cf",
+  "name": "Hybrid_nas_20260128_221010",
+  "formula": "{'type': 'darts', 'operation': 'Sigmoid', 'index': 3}",
+  "source": "hybrid",
+  "metrics": {
+    "gradient_health": {
+      "score": 40.0,
+      "status": "POOR",
+      "metrics": {
+        "grad_mean": 7.50437257576124e-23,
+        "grad_std": 9.904084925088661e-23,
+        "grad_max": 3.9260544499438244e-22
+      }
+    },
+    "expressiveness": {
+      "score": 97.51324504613876,
+      "status": "PASS",
+      "metrics": {
+        "xor_accuracy": 100.0,
+        "spiral_accuracy": 100.0,
+        "sine_mse": 0.0746026486158371
+      }
+    },
+    "training_speed": {
+      "score": 0,
+      "status": "SLOW",
+      "metrics": {
+        "epochs_to_90": 50,
+        "final_accuracy": 12.400000542402267
+      }
+    },
+    "generalization": {
+      "score": 92.59999841451645,
+      "status": "GOOD",
+      "metrics": {
+        "train_accuracy": 12.200000882148743,
+        "test_accuracy": 8.500000089406967,
+        "generalization_gap": 3.7000007927417755
+      }
+    },
+    "robustness": {
+      "score": 100.0,
+      "status": "ROBUST",
+      "metrics": {
+        "clean_accuracy": 13.499999046325684,
+        "noisy_accuracy": 13.499999046325684,
+        "degradation": 0.0,
+        "accuracy_curve": [
+          13.499999046325684,
+          13.499999046325684,
+          13.499999046325684,
+          13.499999046325684,
+          13.499999046325684
+        ]
+      }
+    },
+    "computational_cost": {
+      "score": 97.31014633178711,
+      "status": "EFFICIENT",
+      "metrics": {
+        "latency_ms": 0.06868362426757812,
+        "throughput": 465904.35990002775,
+        "memory_mb": 4.69287109375
+      }
+    },
+    "aggregate_score": 71.23723163207372
+  },
+  "metadata": {
+    "winner": "nas",
+    "genetic_score": 48.084834575653076,
+    "nas_score": 71.23723163207372
+  },
+  "timestamp": "2026-01-28T22:10:10.539190",
+  "version": 1
+}

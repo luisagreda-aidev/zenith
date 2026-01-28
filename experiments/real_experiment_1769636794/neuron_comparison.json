@@ -1,0 +1,196 @@
+{
+  "timestamp": "2026-01-28T21:47:00.982182",
+  "comparison": {
+    "neurons": [
+      {
+        "id": "d1c196b2fb02ed59",
+        "name": "Hybrid_nas_20260128_214700",
+        "formula": "{'type': 'darts', 'operation': 'SiLU', 'index': 13}",
+        "source": "hybrid"
+      },
+      {
+        "id": "682ba0a524f3d9d3",
+        "name": "NAS_random_20260128_214656",
+        "formula": "{'type': 'random', 'operation_index': 7}",
+        "source": "nas"
+      },
+      {
+        "id": "d8aa64ec1debfd30",
+        "name": "Genetic_20260128_214651",
+        "formula": "(abs(x) min cos(x))",
+        "source": "genetic"
+      }
+    ],
+    "metrics": {
+      "gradient_health": [
+        {
+          "score": 40.0,
+          "status": "POOR",
+          "metrics": {
+            "grad_mean": 1.4496251561230144e-16,
+            "grad_std": 1.874566497986124e-16,
+            "grad_max": 9.583288413587791e-16,
+            "grad_min": 1.5087774372967225e-21
+          }
+        },
+        {
+          "score": 40.0,
+          "status": "POOR",
+          "metrics": {
+            "grad_mean": 2.601092928102392e-17,
+            "grad_std": 3.391701569668735e-17,
+            "grad_max": 1.8865914541613788e-16,
+            "grad_min": 8.015380135638838e-22
+          }
+        },
+        {
+          "score": 0.0,
+          "status": "ERROR",
+          "reason": "Expected weight to be a vector of size equal to the number of channels in input, but got weight of shape [1] and input of shape [8, 16, 28, 28]"
+        }
+      ],
+      "expressiveness": [
+        {
+          "score": 96.27182334661484,
+          "status": "PASS",
+          "metrics": {
+            "xor_accuracy": 100.0,
+            "spiral_accuracy": 100.0,
+            "sine_mse": 0.11184529960155487
+          }
+        },
+        {
+          "score": 97.43891979257266,
+          "status": "PASS",
+          "metrics": {
+            "xor_accuracy": 100.0,
+            "spiral_accuracy": 100.0,
+            "sine_mse": 0.07683240622282028
+          }
+        },
+        {
+          "score": 0.0,
+          "status": "ERROR",
+          "reason": "Expected weight to be a vector of size equal to the number of channels in input, but got weight of shape [1] and input of shape [4, 16]"
+        }
+      ],
+      "training_speed": [
+        {
+          "score": 0,
+          "status": "SLOW",
+          "metrics": {
+            "epochs_to_90": 50,
+            "final_accuracy": 12.400000542402267
+          }
+        },
+        {
+          "score": 0,
+          "status": "SLOW",
+          "metrics": {
+            "epochs_to_90": 50,
+            "final_accuracy": 11.20000034570694
+          }
+        },
+        {
+          "score": 0.0,
+          "status": "ERROR",
+          "reason": "Expected weight to be a vector of size equal to the number of channels in input, but got weight of shape [1] and input of shape [1000, 16, 28, 28]"
+        }
+      ],
+      "generalization": [
+        {
+          "score": 100.99999904632568,
+          "status": "GOOD",
+          "metrics": {
+            "train_accuracy": 12.000000476837158,
+            "test_accuracy": 12.5,
+            "generalization_gap": -0.4999995231628418
+          }
+        },
+        {
+          "score": 99.79999959468842,
+          "status": "GOOD",
+          "metrics": {
+            "train_accuracy": 12.600000202655792,
+            "test_accuracy": 12.5,
+            "generalization_gap": 0.10000020265579224
+          }
+        },
+        {
+          "score": 0.0,
+          "status": "ERROR",
+          "reason": "Expected weight to be a vector of size equal to the number of channels in input, but got weight of shape [1] and input of shape [500, 16, 28, 28]"
+        }
+      ],
+      "robustness": [
+        {
+          "score": 100.0,
+          "status": "ROBUST",
+          "metrics": {
+            "clean_accuracy": 10.999999940395355,
+            "noisy_accuracy": 10.999999940395355,
+            "degradation": 0.0,
+            "accuracy_curve": [
+              10.999999940395355,
+              10.999999940395355,
+              10.999999940395355,
+              10.999999940395355,
+              10.999999940395355
+            ]
+          }
+        },
+        {
+          "score": 100.0,
+          "status": "ROBUST",
+          "metrics": {
+            "clean_accuracy": 11.499999463558197,
+            "noisy_accuracy": 11.499999463558197,
+            "degradation": 0.0,
+            "accuracy_curve": [
+              11.499999463558197,
+              11.499999463558197,
+              11.499999463558197,
+              11.499999463558197,
+              11.499999463558197
+            ]
+          }
+        },
+        {
+          "score": 0.0,
+          "status": "ERROR",
+          "reason": "Expected weight to be a vector of size equal to the number of channels in input, but got weight of shape [1] and input of shape [200, 16, 28, 28]"
+        }
+      ],
+      "computational_cost": [
+        {
+          "score": 97.31151819229126,
+          "status": "EFFICIENT",
+          "metrics": {
+            "latency_ms": 0.06821393966674805,
+            "throughput": 469112.3274265143,
+            "memory_mb": 4.69482421875
+          }
+        },
+        {
+          "score": 95.67748641967773,
+          "status": "EFFICIENT",
+          "metrics": {
+            "latency_ms": 0.08867263793945312,
+            "throughput": 360877.95224779524,
+            "memory_mb": 7.75830078125
+          }
+        },
+        {
+          "score": 0.0,
+          "status": "ERROR",
+          "reason": "Expected weight to be a vector of size equal to the number of channels in input, but got weight of shape [1] and input of shape [32, 16, 28, 28]"
+        }
+      ],
+      "aggregate_score": [
+        72.43055676420529,
+        72.15273430115647,
+        0.0
+      ]
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "updated": "2026-01-28T22:19:53.519978",
+  "top_neurons": [
+    {
+      "rank": 1,
+      "id": "2e239ccedc21ab4e",
+      "name": "Hybrid_nas_20260128_221953",
+      "formula": "{'type': 'darts', 'operation': 'mish', 'index': 8}",
+      "source": "hybrid",
+      "score": 73.61012672881286,
+      "timestamp": "2026-01-28T22:19:53.519236"
+    },
+    {
+      "rank": 2,
+      "id": "774ad69c9c99a4c0",
+      "name": "NAS_random_20260128_221948",
+      "formula": "{'type': 'random', 'operation_index': 4}",
+      "source": "nas",
+      "score": 73.35539331915129,
+      "timestamp": "2026-01-28T22:19:48.820517"
+    },
+    {
+      "rank": 3,
+      "id": "f6d937187882c71b",
+      "name": "Genetic_20260128_221946",
+      "formula": "mish(abs((exp(x) - srau(x))))",
+      "source": "genetic",
+      "score": 52.845641304887295,
+      "timestamp": "2026-01-28T22:19:46.932491"
+    }
+  ]
+}

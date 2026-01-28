@@ -1,0 +1,117 @@
+{
+  "experiment_type": "genetic",
+  "timestamp": "2026-01-28T21:46:51.069782",
+  "duration_seconds": 16.96710991859436,
+  "configuration": {
+    "population_size": 20,
+    "generations": 10,
+    "max_depth": 4
+  },
+  "results": {
+    "type": "genetic",
+    "timestamp": "2026-01-28T21:46:51.069731",
+    "neuron_id": "d8aa64ec1debfd30",
+    "formula": "(abs(x) min cos(x))",
+    "fitness": 39.411996430996,
+    "benchmark_results": {
+      "gradient_health": {
+        "score": 0.0,
+        "status": "ERROR",
+        "reason": "Expected weight to be a vector of size equal to the number of channels in input, but got weight of shape [1] and input of shape [8, 16, 28, 28]"
+      },
+      "expressiveness": {
+        "score": 0.0,
+        "status": "ERROR",
+        "reason": "Expected weight to be a vector of size equal to the number of channels in input, but got weight of shape [1] and input of shape [4, 16]"
+      },
+      "training_speed": {
+        "score": 0.0,
+        "status": "ERROR",
+        "reason": "Expected weight to be a vector of size equal to the number of channels in input, but got weight of shape [1] and input of shape [1000, 16, 28, 28]"
+      },
+      "generalization": {
+        "score": 0.0,
+        "status": "ERROR",
+        "reason": "Expected weight to be a vector of size equal to the number of channels in input, but got weight of shape [1] and input of shape [500, 16, 28, 28]"
+      },
+      "robustness": {
+        "score": 0.0,
+        "status": "ERROR",
+        "reason": "Expected weight to be a vector of size equal to the number of channels in input, but got weight of shape [1] and input of shape [200, 16, 28, 28]"
+      },
+      "computational_cost": {
+        "score": 0.0,
+        "status": "ERROR",
+        "reason": "Expected weight to be a vector of size equal to the number of channels in input, but got weight of shape [1] and input of shape [32, 16, 28, 28]"
+      },
+      "aggregate_score": 0.0
+    },
+    "parameters": {
+      "population_size": 20,
+      "generations": 10,
+      "max_depth": 4
+    }
+  },
+  "evolution_history": [
+    {
+      "generation": 1,
+      "best_fitness": 34.80017206160978,
+      "avg_fitness": -147.47767940595887,
+      "best_formula": "exp(gauss(gauss((x * x))))"
+    },
+    {
+      "generation": 2,
+      "best_fitness": 37.52557423428852,
+      "avg_fitness": 5.776727742340839,
+      "best_formula": "(((exp(gauss(gauss((x * x)))) + sqrt(-0.58)) + mish(mish(x))) - log(sig(x)))"
+    },
+    {
+      "generation": 3,
+      "best_fitness": 37.66185610314195,
+      "avg_fitness": 5.1378121414373705,
+      "best_formula": "(abs(x) min cos(x))"
+    },
+    {
+      "generation": 4,
+      "best_fitness": 39.411996430996,
+      "avg_fitness": 7.7633804822760935,
+      "best_formula": "(abs(x) min cos(x))"
+    },
+    {
+      "generation": 5,
+      "best_fitness": 34.881699530448685,
+      "avg_fitness": 8.067007472266052,
+      "best_formula": "exp(gauss(srau(x)))"
+    },
+    {
+      "generation": 6,
+      "best_fitness": 36.961663778124944,
+      "avg_fitness": 7.269216274672024,
+      "best_formula": "(abs(x) min cos(x))"
+    },
+    {
+      "generation": 7,
+      "best_fitness": 34.892173215704645,
+      "avg_fitness": -41.7845347107848,
+      "best_formula": "exp(gauss(x))"
+    },
+    {
+      "generation": 8,
+      "best_fitness": 34.89167475297687,
+      "avg_fitness": -42.12451722218142,
+      "best_formula": "exp(gauss(x))"
+    },
+    {
+      "generation": 9,
+      "best_fitness": 34.891658960585154,
+      "avg_fitness": 8.0047512934312,
+      "best_formula": "exp(gauss(x))"
+    },
+    {
+      "generation": 10,
+      "best_fitness": 34.86821828026481,
+      "avg_fitness": 6.131077735951942,
+      "best_formula": "exp(gauss((abs(x) min exp(gauss(srau(x))))))"
+    }
+  ]
+}

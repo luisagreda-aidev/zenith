@@ -1,0 +1,73 @@
+{
+  "neuron_id": "6af0b91e94459baf",
+  "name": "Genetic_20260128_221003",
+  "formula": "(abs(sin((x * x))) max (relu((x + x)) min (1.03 / (x min 0.13))))",
+  "source": "genetic",
+  "metrics": {
+    "gradient_health": {
+      "score": 28.25933506218621,
+      "status": "POOR",
+      "metrics": {
+        "grad_mean": 8.793971061706543,
+        "grad_std": 21.26848793029785,
+        "grad_max": 323.24200439453125
+      }
+    },
+    "expressiveness": {
+      "score": 0.0,
+      "status": "ERROR",
+      "reason": "Expected weight to be a vector of size equal to the number of channels in input, but got weight of shape [1] and input of shape [4, 16, 1, 1]"
+    },
+    "training_speed": {
+      "score": 0,
+      "status": "SLOW",
+      "metrics": {
+        "epochs_to_90": 50,
+        "final_accuracy": 26.100000739097595
+      }
+    },
+    "generalization": {
+      "score": 113.59999775886536,
+      "status": "GOOD",
+      "metrics": {
+        "train_accuracy": 9.200000762939453,
+        "test_accuracy": 15.999999642372131,
+        "generalization_gap": -6.799998879432678
+      }
+    },
+    "robustness": {
+      "score": 100.0,
+      "status": "ROBUST",
+      "metrics": {
+        "clean_accuracy": 14.000000059604645,
+        "noisy_accuracy": 14.000000059604645,
+        "degradation": 0.0,
+        "accuracy_curve": [
+          14.000000059604645,
+          14.000000059604645,
+          14.000000059604645,
+          14.000000059604645,
+          14.000000059604645
+        ]
+      }
+    },
+    "computational_cost": {
+      "score": 78.8099102973938,
+      "status": "EFFICIENT",
+      "metrics": {
+        "latency_ms": 0.22693395614624023,
+        "throughput": 141010.18879421745,
+        "memory_mb": 40.11083984375
+      }
+    },
+    "aggregate_score": 53.44487385307423
+  },
+  "metadata": {
+    "population_size": 20,
+    "generations": 10,
+    "max_depth": 4,
+    "complexity": 16
+  },
+  "timestamp": "2026-01-28T22:10:03.540493",
+  "version": 1
+}

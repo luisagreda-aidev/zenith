@@ -1,0 +1,141 @@
+{
+  "experiment_type": "nas",
+  "timestamp": "2026-01-28T21:46:56.583652",
+  "duration_seconds": 5.513699293136597,
+  "configuration": {
+    "strategy": "random",
+    "epochs": 10,
+    "num_channels": 16
+  },
+  "results": {
+    "type": "nas",
+    "strategy": "random",
+    "timestamp": "2026-01-28T21:46:56.583599",
+    "neuron_id": "682ba0a524f3d9d3",
+    "architecture": {
+      "type": "random",
+      "operation_index": 7
+    },
+    "benchmark_results": {
+      "gradient_health": {
+        "score": 40.0,
+        "status": "POOR",
+        "metrics": {
+          "grad_mean": 2.601092928102392e-17,
+          "grad_std": 3.391701569668735e-17,
+          "grad_max": 1.8865914541613788e-16,
+          "grad_min": 8.015380135638838e-22
+        }
+      },
+      "expressiveness": {
+        "score": 97.43891979257266,
+        "status": "PASS",
+        "metrics": {
+          "xor_accuracy": 100.0,
+          "spiral_accuracy": 100.0,
+          "sine_mse": 0.07683240622282028
+        }
+      },
+      "training_speed": {
+        "score": 0,
+        "status": "SLOW",
+        "metrics": {
+          "epochs_to_90": 50,
+          "final_accuracy": 11.20000034570694
+        }
+      },
+      "generalization": {
+        "score": 99.79999959468842,
+        "status": "GOOD",
+        "metrics": {
+          "train_accuracy": 12.600000202655792,
+          "test_accuracy": 12.5,
+          "generalization_gap": 0.10000020265579224
+        }
+      },
+      "robustness": {
+        "score": 100.0,
+        "status": "ROBUST",
+        "metrics": {
+          "clean_accuracy": 11.499999463558197,
+          "noisy_accuracy": 11.499999463558197,
+          "degradation": 0.0,
+          "accuracy_curve": [
+            11.499999463558197,
+            11.499999463558197,
+            11.499999463558197,
+            11.499999463558197,
+            11.499999463558197
+          ]
+        }
+      },
+      "computational_cost": {
+        "score": 95.67748641967773,
+        "status": "EFFICIENT",
+        "metrics": {
+          "latency_ms": 0.08867263793945312,
+          "throughput": 360877.95224779524,
+          "memory_mb": 7.75830078125
+        }
+      },
+      "aggregate_score": 72.15273430115647
+    },
+    "parameters": {
+      "strategy": "random",
+      "epochs": 10,
+      "num_channels": 16
+    }
+  },
+  "search_history": [
+    {
+      "trial": 0,
+      "op_index": 8,
+      "accuracy": 8.333333333333334
+    },
+    {
+      "trial": 1,
+      "op_index": 7,
+      "accuracy": 11.666666666666666
+    },
+    {
+      "trial": 2,
+      "op_index": 6,
+      "accuracy": 9.666666666666666
+    },
+    {
+      "trial": 3,
+      "op_index": 0,
+      "accuracy": 9.666666666666666
+    },
+    {
+      "trial": 4,
+      "op_index": 6,
+      "accuracy": 11.333333333333334
+    },
+    {
+      "trial": 5,
+      "op_index": 1,
+      "accuracy": 8.0
+    },
+    {
+      "trial": 6,
+      "op_index": 9,
+      "accuracy": 11.0
+    },
+    {
+      "trial": 7,
+      "op_index": 2,
+      "accuracy": 7.333333333333333
+    },
+    {
+      "trial": 8,
+      "op_index": 8,
+      "accuracy": 11.666666666666666
+    },
+    {
+      "trial": 9,
+      "op_index": 8,
+      "accuracy": 9.333333333333334
+    }
+  ]
+}

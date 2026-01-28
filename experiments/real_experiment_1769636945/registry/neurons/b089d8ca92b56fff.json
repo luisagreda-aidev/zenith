@@ -1,0 +1,73 @@
+{
+  "neuron_id": "b089d8ca92b56fff",
+  "name": "Genetic_20260128_214923",
+  "formula": "sq((((x - x) + swish(x)) + sq(swish(-0.91))))",
+  "source": "genetic",
+  "metrics": {
+    "gradient_health": {
+      "score": 59.87926499918103,
+      "status": "POOR",
+      "metrics": {
+        "grad_mean": 0.002070973627269268,
+        "grad_std": 0.024147000163793564,
+        "grad_max": 0.7235679626464844
+      }
+    },
+    "expressiveness": {
+      "score": 0.0,
+      "status": "ERROR",
+      "reason": "Expected weight to be a vector of size equal to the number of channels in input, but got weight of shape [1] and input of shape [4, 16, 1, 1]"
+    },
+    "training_speed": {
+      "score": 0,
+      "status": "SLOW",
+      "metrics": {
+        "epochs_to_90": 50,
+        "final_accuracy": 25.40000081062317
+      }
+    },
+    "generalization": {
+      "score": 94.39999908208847,
+      "status": "GOOD",
+      "metrics": {
+        "train_accuracy": 9.800000488758087,
+        "test_accuracy": 7.000000029802322,
+        "generalization_gap": 2.8000004589557648
+      }
+    },
+    "robustness": {
+      "score": 100.0,
+      "status": "ROBUST",
+      "metrics": {
+        "clean_accuracy": 12.5,
+        "noisy_accuracy": 12.5,
+        "degradation": 0.0,
+        "accuracy_curve": [
+          12.5,
+          12.5,
+          12.5,
+          12.5,
+          12.5
+        ]
+      }
+    },
+    "computational_cost": {
+      "score": 89.76406669616699,
+      "status": "EFFICIENT",
+      "metrics": {
+        "latency_ms": 0.19860267639160156,
+        "throughput": 161125.7238895558,
+        "memory_mb": 18.48583984375
+      }
+    },
+    "aggregate_score": 57.34055512957275
+  },
+  "metadata": {
+    "population_size": 20,
+    "generations": 10,
+    "max_depth": 4,
+    "complexity": 11
+  },
+  "timestamp": "2026-01-28T21:49:23.775045",
+  "version": 1
+}

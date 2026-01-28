@@ -1,0 +1,47 @@
+{
+  "neuron_id": "d8aa64ec1debfd30",
+  "name": "Genetic_20260128_214651",
+  "formula": "(abs(x) min cos(x))",
+  "source": "genetic",
+  "metrics": {
+    "gradient_health": {
+      "score": 0.0,
+      "status": "ERROR",
+      "reason": "Expected weight to be a vector of size equal to the number of channels in input, but got weight of shape [1] and input of shape [8, 16, 28, 28]"
+    },
+    "expressiveness": {
+      "score": 0.0,
+      "status": "ERROR",
+      "reason": "Expected weight to be a vector of size equal to the number of channels in input, but got weight of shape [1] and input of shape [4, 16]"
+    },
+    "training_speed": {
+      "score": 0.0,
+      "status": "ERROR",
+      "reason": "Expected weight to be a vector of size equal to the number of channels in input, but got weight of shape [1] and input of shape [1000, 16, 28, 28]"
+    },
+    "generalization": {
+      "score": 0.0,
+      "status": "ERROR",
+      "reason": "Expected weight to be a vector of size equal to the number of channels in input, but got weight of shape [1] and input of shape [500, 16, 28, 28]"
+    },
+    "robustness": {
+      "score": 0.0,
+      "status": "ERROR",
+      "reason": "Expected weight to be a vector of size equal to the number of channels in input, but got weight of shape [1] and input of shape [200, 16, 28, 28]"
+    },
+    "computational_cost": {
+      "score": 0.0,
+      "status": "ERROR",
+      "reason": "Expected weight to be a vector of size equal to the number of channels in input, but got weight of shape [1] and input of shape [32, 16, 28, 28]"
+    },
+    "aggregate_score": 0.0
+  },
+  "metadata": {
+    "population_size": 20,
+    "generations": 10,
+    "max_depth": 4,
+    "complexity": 5
+  },
+  "timestamp": "2026-01-28T21:46:51.068772",
+  "version": 1
+}

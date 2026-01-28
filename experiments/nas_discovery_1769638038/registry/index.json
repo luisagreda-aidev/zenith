@@ -1,0 +1,78 @@
+{
+  "17489f7523db2b11": {
+    "neuron_id": "17489f7523db2b11",
+    "name": "NAS_darts_20260128_220720",
+    "formula": "{'type': 'darts', 'operation': 'gaussian', 'index': 9}",
+    "source": "nas",
+    "metrics": {
+      "gradient_health": {
+        "score": 39.999999999999986,
+        "status": "POOR",
+        "metrics": {
+          "grad_mean": 1.7622827517069098e-15,
+          "grad_std": 2.3133719163112142e-15,
+          "grad_max": 1.2531003727614225e-14
+        }
+      },
+      "expressiveness": {
+        "score": 99.61433423838268,
+        "status": "PASS",
+        "metrics": {
+          "xor_accuracy": 100.0,
+          "spiral_accuracy": 98.99999499320984,
+          "sine_mse": 0.0015699227806180716
+        }
+      },
+      "training_speed": {
+        "score": 0,
+        "status": "SLOW",
+        "metrics": {
+          "epochs_to_90": 50,
+          "final_accuracy": 12.10000067949295
+        }
+      },
+      "generalization": {
+        "score": 97.79999852180481,
+        "status": "GOOD",
+        "metrics": {
+          "train_accuracy": 10.600000619888306,
+          "test_accuracy": 9.49999988079071,
+          "generalization_gap": 1.1000007390975952
+        }
+      },
+      "robustness": {
+        "score": 100.0,
+        "status": "ROBUST",
+        "metrics": {
+          "clean_accuracy": 9.49999988079071,
+          "noisy_accuracy": 9.49999988079071,
+          "degradation": 0.0,
+          "accuracy_curve": [
+            9.49999988079071,
+            9.49999988079071,
+            9.49999988079071,
+            9.49999988079071,
+            9.49999988079071
+          ]
+        }
+      },
+      "computational_cost": {
+        "score": 94.12197637557983,
+        "status": "EFFICIENT",
+        "metrics": {
+          "latency_ms": 0.0937199592590332,
+          "throughput": 341442.7433920985,
+          "memory_mb": 10.81884765625
+        }
+      },
+      "aggregate_score": 71.92271818929454
+    },
+    "metadata": {
+      "strategy": "darts",
+      "epochs": 15,
+      "num_channels": 16
+    },
+    "timestamp": "2026-01-28T22:07:20.411494",
+    "version": 1
+  }
+}

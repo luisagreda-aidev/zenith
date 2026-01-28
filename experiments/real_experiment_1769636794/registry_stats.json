@@ -1,0 +1,10 @@
+{
+  "total_neurons": 3,
+  "by_source": {
+    "genetic": 1,
+    "nas": 1,
+    "hybrid": 1
+  },
+  "average_score": 48.194430355120595,
+  "registry_dir": "experiments/real_experiment_1769636794/registry"
+}

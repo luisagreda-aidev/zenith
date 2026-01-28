@@ -1,0 +1,14 @@
+{
+  "updated": "2026-01-28T22:05:45.806959",
+  "top_neurons": [
+    {
+      "rank": 1,
+      "id": "6dfa4994b394f476",
+      "name": "Genetic_20260128_220545",
+      "formula": "((x * abs(x)) max (x * abs(x)))",
+      "source": "genetic",
+      "score": 56.697374873717,
+      "timestamp": "2026-01-28T22:05:45.805933"
+    }
+  ]
+}

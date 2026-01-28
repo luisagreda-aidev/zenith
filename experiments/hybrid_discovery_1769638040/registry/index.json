@@ -1,0 +1,78 @@
+{
+  "fe1f5c9c51f3b5f9": {
+    "neuron_id": "fe1f5c9c51f3b5f9",
+    "name": "Hybrid_nas_20260128_220729",
+    "formula": "{'type': 'darts', 'operation': 'ReLU', 'index': 1}",
+    "source": "hybrid",
+    "metrics": {
+      "gradient_health": {
+        "score": 39.99999999999975,
+        "status": "POOR",
+        "metrics": {
+          "grad_mean": 3.89417095575037e-14,
+          "grad_std": 5.030885782833852e-14,
+          "grad_max": 2.7044474515749983e-13
+        }
+      },
+      "expressiveness": {
+        "score": 99.89819542970508,
+        "status": "PASS",
+        "metrics": {
+          "xor_accuracy": 100.0,
+          "spiral_accuracy": 100.0,
+          "sine_mse": 0.003054137108847499
+        }
+      },
+      "training_speed": {
+        "score": 0,
+        "status": "SLOW",
+        "metrics": {
+          "epochs_to_90": 50,
+          "final_accuracy": 11.20000034570694
+        }
+      },
+      "generalization": {
+        "score": 93.79999935626984,
+        "status": "GOOD",
+        "metrics": {
+          "train_accuracy": 9.600000083446503,
+          "test_accuracy": 6.499999761581421,
+          "generalization_gap": 3.100000321865082
+        }
+      },
+      "robustness": {
+        "score": 100.0,
+        "status": "ROBUST",
+        "metrics": {
+          "clean_accuracy": 7.499999552965164,
+          "noisy_accuracy": 7.499999552965164,
+          "degradation": 0.0,
+          "accuracy_curve": [
+            7.499999552965164,
+            7.499999552965164,
+            7.499999552965164,
+            7.499999552965164,
+            7.499999552965164
+          ]
+        }
+      },
+      "computational_cost": {
+        "score": 97.30713033676147,
+        "status": "EFFICIENT",
+        "metrics": {
+          "latency_ms": 0.06928682327270508,
+          "throughput": 461848.2777605726,
+          "memory_mb": 4.69287109375
+        }
+      },
+      "aggregate_score": 71.83422085378936
+    },
+    "metadata": {
+      "winner": "nas",
+      "genetic_score": 56.25977255906522,
+      "nas_score": 71.83422085378936
+    },
+    "timestamp": "2026-01-28T22:07:29.220366",
+    "version": 1
+  }
+}

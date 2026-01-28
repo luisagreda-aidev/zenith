@@ -1,0 +1,75 @@
+{
+  "26903a62f0593c61": {
+    "neuron_id": "26903a62f0593c61",
+    "name": "Genetic_20260128_220718",
+    "formula": "mish(mish(exp(gauss(sqrt(x)))))",
+    "source": "genetic",
+    "metrics": {
+      "gradient_health": {
+        "score": 10.0,
+        "status": "POOR",
+        "metrics": {
+          "grad_mean": 1514.8887939453125,
+          "grad_std": 2657.2529296875,
+          "grad_max": 33492.84765625
+        }
+      },
+      "expressiveness": {
+        "score": 0.0,
+        "status": "ERROR",
+        "reason": "Expected weight to be a vector of size equal to the number of channels in input, but got weight of shape [1] and input of shape [4, 16, 1, 1]"
+      },
+      "training_speed": {
+        "score": 0,
+        "status": "SLOW",
+        "metrics": {
+          "epochs_to_90": 50,
+          "final_accuracy": 11.100000888109207
+        }
+      },
+      "generalization": {
+        "score": 88.39999809861183,
+        "status": "GOOD",
+        "metrics": {
+          "train_accuracy": 11.800000816583633,
+          "test_accuracy": 5.999999865889549,
+          "generalization_gap": 5.800000950694084
+        }
+      },
+      "robustness": {
+        "score": 100.0,
+        "status": "ROBUST",
+        "metrics": {
+          "clean_accuracy": 11.499999463558197,
+          "noisy_accuracy": 11.499999463558197,
+          "degradation": 0.0,
+          "accuracy_curve": [
+            11.499999463558197,
+            11.499999463558197,
+            11.499999463558197,
+            11.499999463558197,
+            11.499999463558197
+          ]
+        }
+      },
+      "computational_cost": {
+        "score": 83.38932132720947,
+        "status": "EFFICIENT",
+        "metrics": {
+          "latency_ms": 0.23917675018310547,
+          "throughput": 133792.26858589685,
+          "memory_mb": 30.82958984375
+        }
+      },
+      "aggregate_score": 46.964886570970215
+    },
+    "metadata": {
+      "population_size": 30,
+      "generations": 15,
+      "max_depth": 4,
+      "complexity": 6
+    },
+    "timestamp": "2026-01-28T22:07:18.077382",
+    "version": 1
+  }
+}

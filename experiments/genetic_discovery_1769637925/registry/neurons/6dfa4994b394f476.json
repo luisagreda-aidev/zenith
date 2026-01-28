@@ -1,0 +1,73 @@
+{
+  "neuron_id": "6dfa4994b394f476",
+  "name": "Genetic_20260128_220545",
+  "formula": "((x * abs(x)) max (x * abs(x)))",
+  "source": "genetic",
+  "metrics": {
+    "gradient_health": {
+      "score": 59.98525764560327,
+      "status": "POOR",
+      "metrics": {
+        "grad_mean": 0.0004681675345636904,
+        "grad_std": 0.0029484708793461323,
+        "grad_max": 0.0701654776930809
+      }
+    },
+    "expressiveness": {
+      "score": 0.0,
+      "status": "ERROR",
+      "reason": "Expected weight to be a vector of size equal to the number of channels in input, but got weight of shape [1] and input of shape [4, 16, 1, 1]"
+    },
+    "training_speed": {
+      "score": 0,
+      "status": "SLOW",
+      "metrics": {
+        "epochs_to_90": 50,
+        "final_accuracy": 33.60000252723694
+      }
+    },
+    "generalization": {
+      "score": 91.39999747276306,
+      "status": "GOOD",
+      "metrics": {
+        "train_accuracy": 11.800000816583633,
+        "test_accuracy": 7.499999552965164,
+        "generalization_gap": 4.300001263618469
+      }
+    },
+    "robustness": {
+      "score": 101.99999958276749,
+      "status": "ROBUST",
+      "metrics": {
+        "clean_accuracy": 15.999999642372131,
+        "noisy_accuracy": 17.999999225139618,
+        "degradation": -1.9999995827674866,
+        "accuracy_curve": [
+          15.999999642372131,
+          15.50000011920929,
+          16.499999165534973,
+          15.50000011920929,
+          17.999999225139618
+        ]
+      }
+    },
+    "computational_cost": {
+      "score": 86.79899454116821,
+      "status": "EFFICIENT",
+      "metrics": {
+        "latency_ms": 0.16974210739135742,
+        "throughput": 188521.28379801952,
+        "memory_mb": 24.70458984375
+      }
+    },
+    "aggregate_score": 56.697374873717
+  },
+  "metadata": {
+    "population_size": 30,
+    "generations": 15,
+    "max_depth": 4,
+    "complexity": 9
+  },
+  "timestamp": "2026-01-28T22:05:45.805933",
+  "version": 1
+}

@@ -8,7 +8,8 @@
 [![Edge CPU ONNX](https://img.shields.io/badge/Edge%20CPU%20ONNX-30.9%20FPS%20%7C%20317%20KB%20INT8-0284c7.svg)](benchmarks/medmnist_2d/frontier_results/multigrid/edge_onnx/edge_cpu_onnx_benchmark.json)
 [![Python 3.11+](https://img.shields.io/badge/PyTorch-Triton%20%2B%20ONNX-1e293b.svg)](zenith_core/frontier/multigrid_v5.py)
 
-**Technical Report / Paper Draft:** [`paper/ZENITH_MEDFOUND_TECHNICAL_REPORT.md`](paper/ZENITH_MEDFOUND_TECHNICAL_REPORT.md)
+**Official Preprint (LaTeX PDF):** [English Edition (17 pp.)](paper/latex/zenith_medfound_paper_en.pdf) | [Edición en Español (14 pp.)](paper/latex/zenith_medfound_paper_es.pdf) | [Markdown Technical Report](paper/ZENITH_MEDFOUND_TECHNICAL_REPORT.md)  
+**Author:** Luis Eduardo Agreda Gonzalez (`1Quant Labs`, Caracas, Venezuela) · ORCID [`0009-0005-0761-9337`](https://orcid.org/0009-0005-0761-9337)
 
 ---
 
@@ -25,7 +26,11 @@ The framework combines four tightly integrated engineering and research componen
 
 ---
 
-## System Architecture
+## System Architecture & Algebraic Operators
+
+![Zenith-MedFound End-to-End Architecture & Multigrid Pipeline](assets/figures/fig1_architecture_multigrid.png)
+
+![Zenith-MedFound Formally Verified Algebraic Neural Operators](assets/figures/fig2_algebraic_operators.png)
 
 ```mermaid
 flowchart LR
@@ -41,7 +46,7 @@ flowchart LR
 
 ## Headline Results on MedMNIST+ (`224×224`, Official Held-Out Test)
 
-![Zenith-MedFound Efficiency Pareto Frontier](assets/figures/fig1_pareto_frontier.png)
+![Zenith-MedFound Efficiency Pareto Frontier](assets/figures/fig3_pareto_frontier.png)
 
 ### 12-Dataset Aggregate Summary (Strict Anti-Leakage Protocol)
 
@@ -59,9 +64,11 @@ flowchart LR
 - **`DermaMNIST` (`Zenith v5.5`, `1.23M`, `132×` smaller):** **`0.9552 ± 0.0005`** Single / **`0.9563`** Ensemble vs. `MedViTV2-L 0.950` (**`+0.0063` AUC**); `ConvNeXt-MedFound (251K, 648× smaller)` also surpasses SOTA at **`0.9519 / 0.9527`**.
 - **`BloodMNIST` (`Zenith v5`, `297K`, `548×` smaller):** **`0.9994 ± 0.0000`** Single (`98.67%` ACC) / **`0.9995`** Ensemble (`98.71%` ACC) vs. `MedViTV2-L 0.999` (`98.5%` ACC); `Zenith v5.5` achieves **`0.9993` (`98.77%` ACC)**.
 
-![Per-Dataset Official Test AUC Across All 12 MedMNIST+ Modalities](assets/figures/fig2_medmnist12_comparison.png)
+![Per-Dataset Official Test AUC Across All 12 MedMNIST+ Modalities](assets/figures/fig4_medmnist12_comparison.png)
 
 ### Controlled Ablation & Inductive-Bias Findings
+
+![Controlled Peer-Review Ablation & 12-Dataset Inductive-Bias Map](assets/figures/fig5_ablation_inductive_bias.png)
 
 Evaluating `ConvNeXt-MedFound (251K)` under the exact same 12-dataset MedFound Multigrid protocol cleanly separates pretraining gains from architectural bias:
 - **Pretraining effect:** On `BreastMNIST`, MedFound pretraining lifts `ConvNeXt` by **`+0.1040` AUC** over from-scratch training (`0.8005 → 0.9045`) and enables a `251K` pure ConvNet to sweep `ResNet-50 224²` (`12/12`) and surpass `MedViTV2-L` on `BloodMNIST` and `DermaMNIST`.
@@ -71,12 +78,12 @@ Evaluating `ConvNeXt-MedFound (251K)` under the exact same 12-dataset MedFound M
 
 ## Clinical Reliability, Scale Continuity & Mechanistic Validation
 
-![Clinical Low-Data Adaptation & Hospital OOD Robustness](assets/figures/fig3_clinical_fewshot_ood.png)
+![Clinical Low-Data Adaptation & Hospital OOD Robustness](assets/figures/fig6_clinical_fewshot_ood.png)
 
 - **Low-Data Efficiency (`1% / 5% / 10%` Labels):** From scratch (zero pretraining), `Zenith v5 (297K)` outperforms `ConvNeXt-251K` across every modality and fraction tested (`Derma 1%`: `0.7367` vs. `0.6446`; `OCT 1%`: `0.9487` vs. `0.8477`). With MedFound initialization, `Zenith v5` achieves **`0.9181`** on `DermaMNIST` (`71` images), **`0.9926`** on `PathMNIST` (`901` images), and **`0.9780`** on `OCTMNIST` (`975` images).
 - **Hospital Scanner/Stain OOD Robustness & Calibration:** Across 6 modalities under deterministic Gamma (`1.45`), Stain Matrix, Optical Blur (`5×5`), and Sensor Noise (`σ=0.08`) corruptions, `Zenith v5.5 + DomainRand` cuts mean OOD drop **`2.93×`** (`-0.0028` vs. `-0.0082` for `v5 No-DR` and `-0.0058` for `ConvNeXt-MF No-DR`), reaching **`0.9756`** mean OOD AUC (`+0.0119` over `ConvNeXt-MF` under stain shift).
 
-![Zero-Shot Scale Invariance & Empirical Banach Contraction](assets/figures/fig4_multires_banach_ttc.png)
+![Zero-Shot Scale Invariance & Empirical Banach Contraction](assets/figures/fig7_multires_banach_ttc.png)
 
 - **Zero-Shot Multigrid Scale Invariance (`28² → 288²`, Zero Retraining):** Frozen `ConvNeXt-MedFound` collapses on coarse grids (`28²: 0.5891`, `64²: 0.6990`, `288²: 0.9309`). Frozen `Zenith v5.5` preserves accuracy across a `10×` resolution span (**`28²: 0.8608`**, **`+0.2717`** over ConvNeXt; **`64²: 0.8781`**; **`224²: 0.9380`**; unseen extrapolated **`288²: 0.9381`**).
 - **Empirical Verification of Lean 4 Banach Contraction:** Varying Stage-4 recurrent depth $K = 1 \dots 8$ at inference time (zero retraining) contracts normalized hidden-state residuals $\delta_k = \|f_k - f_{k-1}\|_2 / \|f_1\|_2$ by **`6.32×`** (`0.1233 → 0.0195`) with stable AUC (`0.9379 ± 0.0002`).
@@ -86,7 +93,7 @@ Evaluating `ConvNeXt-MedFound (251K)` under the exact same 12-dataset MedFound M
 
 ## Zero-GPU Real-Time Edge Deployment
 
-![Zero-GPU Intel CPU Benchmark & Deployment Footprint](assets/figures/fig5_edge_cpu_deployment.png)
+![Zero-GPU Intel CPU Benchmark & Deployment Footprint](assets/figures/fig8_edge_cpu_deployment.png)
 
 Measured on a standard Intel 12-logical-core Windows 11 laptop CPU (`ZERO GPU`) at full `224×224` diagnostic resolution (`Zenith v5`, `297,327` params, 15 effective eval layers):
 
@@ -118,9 +125,10 @@ All mathematical operator invariants are verified directly inside Lean 4 (`forma
 
 ```text
 zenith/
-├── assets/figures/                         # 5 reproducible 300-DPI publication figures
+├── assets/figures/                         # 8 reproducible vector PDF + 300-DPI PNG figures
 ├── paper/
-│   └── ZENITH_MEDFOUND_TECHNICAL_REPORT.md # Full publication-grade technical report & paper draft
+│   ├── latex/                              # Bilingual LaTeX sources, verified BibTeX & compiled PDFs (EN + ES)
+│   └── ZENITH_MEDFOUND_TECHNICAL_REPORT.md # Complete Markdown technical report
 ├── formal_lean/                            # Lean 4.36.0 proof suite (66 theorems, 0 sorry)
 │   └── ZenithMath/                         # OrderedField, FrontierV4, FrontierV5Looped, FrontierV5Multigrid, Verification
 ├── zenith_core/
@@ -168,7 +176,7 @@ python benchmarks/medmnist_2d/frontier_multigrid/finetune_assault.py \
 # 6. Run Super-Paper Suite (Few-Shot, OOD/ECE, Zero-Shot MultiRes + Banach TTC, Hybrid 548K)
 python benchmarks/medmnist_2d/frontier_multigrid/superpaper_suite.py --tasks all
 
-# 7. Regenerate all 5 publication figures from verified JSON artifacts
+# 7. Regenerate all 8 publication figures (vector PDF + 300-DPI PNG) from verified JSON artifacts
 python scripts/generate_paper_figures.py
 ```
 
@@ -179,8 +187,9 @@ python scripts/generate_paper_figures.py
 ```bibtex
 @misc{agreda2026zenithmedfound,
   title   = {Zenith-MedFound: Formally Verified Multigrid Pretraining and Algebraic Neural Cells for 500x Compressed Real-Time Edge Medical Diagnostics},
-  author  = {Agreda, Luis},
+  author  = {Agreda Gonzalez, Luis Eduardo},
   year    = {2026},
+  howpublished = {1Quant Labs Preprint (Zenodo / GitHub)},
   url     = {https://github.com/luisagreda-aidev/zenith}
 }
 ```

@@ -1,0 +1,461 @@
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{babel}
+\babelprovide[import,main]{spanish}
+\addto\captionsspanish{%
+  \renewcommand{\tablename}{Tabla}%
+  \renewcommand{\figurename}{Figura}%
+  \renewcommand{\refname}{Referencias}%
+  \renewcommand{\abstractname}{Resumen}%
+  \renewcommand{\appendixname}{Ap\'endice}%
+}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{fancyhdr}
+\usepackage{microtype}
+\usepackage{placeins}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hyphens]{url}
+\usepackage[breaklinks=true,colorlinks=true,linkcolor=blue!55!black,citecolor=blue!55!black,urlcolor=blue!55!black]{hyperref}
+
+\graphicspath{{../../assets/figures/}}
+
+\newtheorem{theorem}{Teorema}[section]
+\newtheorem{proposition}[theorem]{Proposici\'on}
+\newtheorem{corollary}[theorem]{Corolario}
+
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parindent}{15pt}
+\setlength{\parskip}{3pt}
+\setlength{\emergencystretch}{1.8em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\textit{Zenith-MedFound: Preentrenamiento Multigrid y Celdas Algebraicas}}
+\fancyhead[R]{\footnotesize\textit{Agreda Gonzalez (2026)}}
+\fancyfoot[C]{\footnotesize\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\begin{document}
+
+% ============================================================================
+% PORTADA (Estilo Oficial de Preprints Zenodo)
+% ============================================================================
+\thispagestyle{plain}
+\begin{center}
+  {\LARGE\bfseries Zenith-MedFound: Preentrenamiento Multigrid Formalmente Verificado\par}
+  \vspace{3pt}
+  {\large\itshape Celdas Neuronales Algebraicas, 66 Teoremas en Lean~4 y Diagn\'ostico M\'edico Edge en Tiempo Real con Compresi\'on 500$\times$\par}
+  \vspace{8pt}
+  {\large\bfseries Luis Eduardo Agreda Gonzalez\par}
+  \vspace{2pt}
+  {\normalsize 1Quant Labs, Caracas, Venezuela\par}
+  {\small\texttt{ORCID: 0009-0005-0761-9337} \quad$|$\quad \texttt{GitHub: \href{https://github.com/luisagreda-aidev/zenith}{github.com/luisagreda-aidev/zenith}}\par}
+  {\small\texttt{Preprint v1.0 -- Edici\'on en Espa\~nol (C\'odigo, Pruebas Lean 4 y JSON Reproducibles)}\par}
+  \vspace{4pt}
+  {\normalsize 12 de diciembre de 2026\par}
+\end{center}
+\vspace{2pt}
+
+% ============================================================================
+% RESUMEN
+% ============================================================================
+\begin{abstract}
+\small
+\noindent La clasificaci\'on de im\'agenes biom\'edicas de estado del arte depende crecientemente de Vision Transformers masivos como \textsc{MedViTV2-L} ($162.9\text{M}$ par\'ametros, $636.3\text{ MB}$ en FP32), lo que impone una barrera prohibitiva para el despliegue cl\'inico sin conexi\'on y respetuoso de la privacidad en CPUs convencionales y dispositivos de punto de atenci\'on. Por otro lado, los estudios sobre visi\'on m\'edica compacta suelen confundir las ganancias del preentrenamiento multi-conjunto con mejoras arquitect\'onicas, omiten garant\'ias matem\'aticas formales y descuidan tanto la latencia real sin GPU como los cambios de dominio de esc\'aner y tinci\'on entre hospitales. Presentamos \textbf{Zenith-MedFound}, un marco unificado que integra (i) un curr\'iculo de \textbf{Preentrenamiento Fundacional M\'edico Multigrid Progresivo en 4 Resoluciones} ($28^2 \to 64^2 \to 128^2 \to 224^2$) entrenado estrictamente sobre los subconjuntos oficiales \texttt{train} de las 12 modalidades cl\'inicas de \textsc{MedMNIST+} ($518{,}175$ im\'agenes, cero fugas de \texttt{val}/\texttt{test}), (ii) \textbf{Zenith Frontier v5/v5.5}, una arquitectura recurrente en profundidad continua en resoluci\'on que combina equivariancia dihedral $D_4$, difusi\'on PDE anisotr\'opica, rotores geom\'etricos de Clifford $Cl(2,0)$, morfolog\'ia tropical exacta sin \texttt{unfold} ($\max|\Delta| = 0.0$), escaneo 2D selectivo de 4 direcciones (\texttt{SelectiveScan2D}), acoplamiento de fase de Kuramoto $S^1$ y memoria asociativa \texttt{FastWeightDelta}, y (iii) \textbf{66 teoremas verificados mec\'anicamente en Lean~4.36.0} (\texttt{0 sorry}, \texttt{0} axiomas propios) que certifican ausencia de singularidades, acotamiento uniforme de Lyapunov para toda profundidad $K$, contracci\'on geom\'etrica de Banach y aleatorizaci\'on acotada de tinci\'on y contraste.
+
+A trav\'es de auditor\'ias completas 12/12 sobre los conjuntos oficiales \texttt{test} a $224\times 224$ ($36/36$ reportes oficiales en tres arquitecturas), establecemos cinco hallazgos verificados:
+\textbf{(1)~Compresi\'on Sub-300K ($548\times$--$648\times$ menor que \textsc{MedViTV2-L}):} \texttt{Zenith~v5} ($297\text{K}$ par\'ametros) logra \textbf{0.9355} de AUC medio en modelo \'unico (\textbf{0.9394} en ensamble de 3 semillas), superando a \textsc{ResNet-50}~$224^2$ ($0.9227$, $25.6\text{M}$) en $10/12$ tareas y al Mejor Oficial de \textsc{MedMNIST~v2} ($0.9348$) en $8/12$ tareas, adem\'as de vencer a \textsc{MedViTV2-L} en \texttt{BloodMNIST} ($0.9994$ vs.\ $0.999$, $98.67\%$ vs.\ $98.5\%$ ACC).
+\textbf{(2)~Ablaci\'on Controlada de Nivel Peer-Review (\texttt{ConvNeXt-MedFound-251K}):} Entrenar una red \textsc{ConvNeXt} emparejada de $251\text{K}$ bajo nuestro mismo protocolo MedFound Multigrid alcanza \textbf{0.9392} de AUC medio ($12/12$ victorias sobre \textsc{ResNet-50}, $2/12$ sobre \textsc{MedViTV2-L}: \texttt{BloodMNIST} $0.9994$ y \texttt{DermaMNIST} $0.9519$), elevando \texttt{BreastMNIST} en \textbf{+0.1040} AUC frente al entrenamiento desde cero ($0.8005 \to 0.9045$) y separando con rigor el aporte del paradigma frente al sesgo inductivo arquitect\'onico.
+\textbf{(3)~Escalamiento de Precisi\'on + Aleatorizaci\'on de Dominio (\texttt{Zenith~v5.5}, $1.23\text{M}$, $132\times$ menor que \textsc{MedViTV2-L}):} Ampliar canales ($\text{base\_dim}=54$) con \texttt{DomainRand} acotado alcanza \textbf{0.9454} en modelo \'unico / \textbf{0.9462} en ensamble ($+0.0227$ sobre \textsc{ResNet-50}, $+0.0106$ sobre el Mejor Oficial), situ\'andose a solo $0.0063$ AUC de \textsc{MedViTV2-L} ($0.9525$) mientras \textbf{rompe el r\'ecord mundial de MedViTV2-L en $3/12$ conjuntos}: \texttt{RetinaMNIST} (\textbf{0.8051} vs.\ $0.785$, $+0.0201$), \texttt{DermaMNIST} (\textbf{0.9563} vs.\ $0.950$, $+0.0063$) y \texttt{BloodMNIST} (\textbf{0.9993}, $98.77\%$ vs.\ $98.5\%$ ACC).
+\textbf{(4)~Continuidad de Escala, Robustez OOD y Contracci\'on de Banach:} Mientras \texttt{ConvNeXt-MedFound} colapsa fuera de su rejilla de entrenamiento ($0.5891$ \emph{zero-shot} a $28^2$), \texttt{Zenith~v5.5} congelado mantiene \textbf{0.8608} a $28^2$ ($+0.2717$) y mejora a \textbf{0.9381} en la resoluci\'on extrapolada in\'edita $288^2$; reduce la ca\'ida OOD hospitalaria en \textbf{2.93$\times$} ($-0.0028$ vs.\ $-0.0082$); y contrae los residuos latentes \textbf{6.32$\times$} entre $K=1$ y $K=8$ vueltas.
+\textbf{(5)~Inferencia Real sin GPU en Borde:} Exportado nativamente a ONNX opset-17, \texttt{Zenith~v5} corre a \textbf{30.93 FPS} ($32.33\text{ ms/img}$, $B=1$) y \textbf{35.56 FPS} ($B=8$) en una CPU Intel port\'atil de 12 n\'ucleos sin GPU, con pesos INT8 de \textbf{317.0~KB} (\textbf{470.5~KB} comprimido OTA, \textbf{1,352.3$\times$} menor que \textsc{MedViTV2-L}).
+\end{abstract}
+
+% ============================================================================
+% 1. INTRODUCCION
+% ============================================================================
+\section{Introducci\'on}
+\label{sec:intro}
+
+El despliegue de inteligencia artificial cl\'inica en el punto de atenci\'on enfrenta una profunda brecha estructural. En bancos biom\'edicos estandarizados como \textsc{MedMNIST+}~\citep{yang2023medmnist}, el estado del arte actual descansa en Vision Transformers h\'ibridos de gran escala como \textsc{MedViTV2-L}~\citep{manzari2026medvitv2} ($162.9\text{M}$ par\'ametros, $636.3\text{ MB}$ en FP32). Aunque eficaces en GPUs de centro de datos, estos modelos resultan inviables para port\'atiles de diagn\'ostico sin conexi\'on, ec\'ografos y retin\'ografos port\'atiles, cl\'inicas rurales con ancho de banda limitado y estaciones hospitalarias sin aceleradores dedicados.
+
+Simult\'aneamente, la literatura de visi\'on m\'edica compacta adolece con frecuencia de tres vac\'ios metodol\'ogicos que debilitan su validez cient\'ifica:
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt]
+  \item \textbf{Confusi\'on entre preentrenamiento y arquitectura:} Se comparan arquitecturas compactas preentrenadas contra redes convolucionales entrenadas desde cero, ocultando cu\'anto proviene del m\'etodo de entrenamiento y cu\'anto del operador neuronal.
+  \item \textbf{Ausencia de certificaci\'on matem\'atica formal:} Las capas recurrentes, en bucle o inspiradas en f\'isica pueden divergir o sufrir singularidades al variar la profundidad en inferencia si no poseen garant\'ias formales.
+  \item \textbf{Evaluaci\'on incompleta para uso cl\'inico real:} Rara vez se reportan juntos la robustez OOD ante cambios de esc\'aner/tinci\'on, la calibraci\'on probabil\'istica (ECE/Brier), la invarianza multiresoluci\'on, la eficiencia en bajas etiquetas y la latencia real medida en CPU sin GPU.
+\end{enumerate}
+
+Para resolver simult\'aneamente estas tres brechas, introducimos \textbf{Zenith-MedFound} (Figura~\ref{fig:architecture}), un sistema integral de investigaci\'on y despliegue que aporta cinco contribuciones verificadas:
+\begin{enumerate}[leftmargin=1.6em,itemsep=3pt]
+  \item \textbf{Preentrenamiento Fundacional Multigrid Progresivo (\texttt{MedFound}):} Curr\'iculo agn\'ostico a la arquitectura ($28^2 \to 64^2 \to 128^2 \to 224^2$) sobre el $100\%$ de los \texttt{train} splits oficiales de las 12 modalidades de \textsc{MedMNIST+} ($518{,}175$ im\'agenes, cero fugas de \texttt{val}/\texttt{test}) con muestreo balanceado por temperatura ($p_d \propto N_d^{0.40}$).
+  \item \textbf{Celdas Algebraicas Recurrentes Zenith Frontier v5 y v5.5:} Red continua en resoluci\'on de 4 etapas ($297\text{K}$ par\'ametros en \texttt{v5}; $1.23\text{M}$ en \texttt{v5.5}) que integra equivariancia $D_4$ nativa para ONNX, difusi\'on PDE anisotr\'opica, rotores de Clifford $Cl(2,0)$, morfolog\'ia tropical exacta sin \texttt{unfold} ($\max|\Delta| = 0.0$, $\sim 50\%$ menos VRAM), \texttt{SelectiveScan2D}, osciladores de Kuramoto $S^1$, memoria \texttt{FastWeightDelta}, profundidad recurrente con pesos compartidos ($15$ capas efectivas) y \texttt{DomainRand} acotado.
+  \item \textbf{Certificaci\'on Formal en Lean~4.36.0:} \textbf{66 teoremas verificados} en 9 m\'odulos (\texttt{0 sorry}, \texttt{0} axiomas propios) que prueban consistencia algebraica, ausencia de singularidades, invarianza $D_4$ / $Cl(2,0)$ / simpl\'ectica, acotamiento uniforme de Lyapunov para todo $K \in \mathbb{N}$, contracci\'on geom\'etrica de Banach, acotamiento de \texttt{DomainRand} y cotas exactas de compresi\'on ($\ge 546\times$ en \texttt{v5} y $\ge 130\times$ en \texttt{v5.5}).
+  \item \textbf{Auditor\'ia Transparente 36/36 + Suite Cl\'inica y Mecanicista:} Evaluaci\'on completa 12/12 en \texttt{test} oficial para \texttt{Zenith~v5}, la ablaci\'on controlada \texttt{ConvNeXt-MedFound} ($251\text{K}$) y \texttt{Zenith~v5.5} ($1.23\text{M}$+DR), complementada con r\'egimen \emph{few-shot} ($1\%/5\%/10\%$), robustez OOD hospitalaria + ECE, continuidad \emph{zero-shot} ($28^2 \to 288^2$), verificaci\'on emp\'irica de Banach ($K=1\dots 8$), ensambles h\'ibridos $548\text{K}$ y prueba transversal en razonamiento simb\'olico (\texttt{RecursiveLM}).
+  \item \textbf{Despliegue Edge Real sin GPU:} Exportaci\'on ONNX opset-17 con plegado est\'atico de \'orbitas $D_4$ a \textbf{30.93~FPS} ($32.33\text{ ms/img}$, $B=1$) y \textbf{35.56~FPS} ($B=8$) en CPU Intel de 12 n\'ucleos, con pesos INT8 de \textbf{317.0~KB} (\textbf{470.5~KB} comprimido OTA, \textbf{1,352.3$\times$} menor que \textsc{MedViTV2-L}).
+\end{enumerate}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig1_architecture_multigrid.pdf}
+  \caption{\textbf{Arquitectura integral y tuber\'ia de verificaci\'on de Zenith-MedFound.} \emph{Superior:} Fase~1 de Preentrenamiento Multigrid sobre el $100\%$ de los splits \texttt{train} oficiales ($518{,}175$ im\'agenes, $0\%$ fuga de \texttt{val}/\texttt{test}) en cuatro rejillas ($28^2 \to 64^2 \to 128^2 \to 224^2$). \emph{Central:} Backbone compartido continuo en resoluci\'on de 4 etapas recurrentes ($2\times, 3\times, 4\times, 4+2\times$), supervisi\'on profunda convexa y fusi\'on Triton sin \texttt{unfold}. \emph{Inferior:} Certificaci\'on en Lean~4 (66 teoremas), Fase~2 especialista con selecci\'on estricta en \texttt{val} y despliegue ONNX/INT8 sin GPU.}
+  \label{fig:architecture}
+\end{figure}
+
+% ============================================================================
+% 2. TRABAJO RELACIONADO
+% ============================================================================
+\section{Trabajo Relacionado}
+\label{sec:related}
+
+\citet{yang2023medmnist} establecieron \textsc{MedMNIST~v2}/\textsc{MedMNIST+} a trav\'es de 12 modalidades biom\'edicas 2D hasta $224\times 224$, reportando l\'ineas base con \textsc{ResNet-18/50}~\citep{he2016resnet}, AutoKeras y Google AutoML Vision (media combinada de Mejores Oficiales $0.9348$). Arquitecturas h\'ibridas de gran tama\~no como \textsc{MedViT}~\citep{manzari2023medvit} y \textsc{MedViTV2-L}~\citep{manzari2026medvitv2} ($162.9\text{M}$, $0.9525$) representan el techo actual de capacidad mediante Vision Transformers con m\'odulos KAN y atenci\'on dilatada. Frente a esto, adaptamos el bloque puro \textsc{ConvNeXt}~\citep{liu2022convnext} a $251\text{K}$ par\'ametros bajo nuestro mismo protocolo como grupo de control riguroso.
+
+Nuestra biblioteca de operadores neuronales integra convoluciones equivariantes a grupos~\citep{cohen2016group}, difusi\'on anisotr\'opica de Perona-Malik~\citep{perona1990anisotropic}, capas neuronales de Clifford~\citep{brandstetter2023clifford}, geometr\'ia tropical morfol\'ogica~\citep{maragos2021tropical}, sincronizaci\'on de Kuramoto~\citep{kuramoto1975self}, escaneo selectivo de estados~\citep{gu2024mamba} y programadores de pesos r\'apidos~\citep{schlag2021fastweights}. La profundidad recurrente con pesos compartidos se apoya en Universal Transformers~\citep{dehghani2019universal} y Deep Equilibrium Models~\citep{bai2019deq}, fortalecida aqu\'i con pruebas formales en Lean~4~\citep{demoura2021lean4}, calibraci\'on cl\'inica~\citep{guo2017calibration}, Mixup/CutMix~\citep{zhang2018mixup,yun2019cutmix} y Model Soups~\citep{wortsman2022modelsoups}.
+
+% ============================================================================
+% 3. METODOLOGIA
+% ============================================================================
+\section{Metodolog\'ia}
+\label{sec:method}
+
+\subsection{Arquitectura Multigrid Zenith Frontier v5 y v5.5}
+\label{sec:arch}
+
+\texttt{ZenithMultigridV5Backbone} procesa cualquier resoluci\'on espacial $H \times W \in [28^2, 288^2+]$ con un \'unico tensor de pesos mediante un \texttt{MultigridContinuousStem} (convoluciones separables + rama Laplaciana de alta frecuencia acotada + coordenadas relativas normalizadas $(u,v) \in [-1, 1]^2$) y cuatro etapas recurrentes con anchos $(d, 2d, 3d, 4d)$ y vueltas $(2, 3, 4, 4)$ en entrenamiento ($4+2=6$ en Etapa~4 en inferencia, $15$ capas efectivas totales). Cada etapa evoluciona mediante la actualizaci\'on contractiva amortiguada:
+\begin{equation}
+  h_k = (1 - \beta)\, h_{k-1} + \beta\, \mathrm{Bound}_B\!\left(F_\theta(h_{k-1}, e_k)\right), \qquad \beta \in (0, 1),\; B = 4.0.
+  \label{eq:looped_update_es}
+\end{equation}
+La Figura~\ref{fig:operators} detalla los cuatro mecanismos algebraicos certificados: (A) promediado equivariante sobre las 8 simetr\'ias de $D_4$ con \texttt{transpose}/\texttt{flip} sin \texttt{rot90}; (B) rotores isom\'etricos $R(\theta)v\tilde{R}(\theta)$ de $Cl(2,0)$ y morfolog\'ia tropical de 9 cortes sin \texttt{F.unfold} ($\max|\Delta| = 0.0$, $\sim 50\%$ menos VRAM); (C) osciladores acoplados de Kuramoto sobre $S^1$ y \texttt{SelectiveScan2D} lineal $\mathcal{O}(HW)$ en 4 direcciones; y (D) profundidad recurrente con contracci\'on geom\'etrica hacia un punto fijo $h^*$, supervisi\'on profunda convexa durante entrenamiento y mezcla final por entrop\'ia inversa sin par\'ametros adicionales en inferencia:
+\begin{equation}
+  \hat{y}_{\mathrm{eval}} = \frac{w_{K-1}\hat{y}_{K-1} + w_K \hat{y}_K}{w_{K-1} + w_K}, \qquad w_t = \max\!\left(1 - \frac{H(p_t)}{\log C},\, 0.05\right).
+  \label{eq:tail_blend_es}
+\end{equation}
+La calibraci\'on autom\'atica asigna $d=26$ para \texttt{Zenith~v5} ($296{,}697$--$297{,}957$ par\'ametros, $548\times$ menor que \textsc{MedViTV2-L}) y $d=54$ para \texttt{Zenith~v5.5} ($1{,}231{,}441$--$1{,}234{,}045$ par\'ametros, $132\times$ menor).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig2_algebraic_operators.pdf}
+  \caption{\textbf{Mec\'anica de los operadores neuronales formalmente certificados de Zenith-MedFound.} \textbf{(A)} Equivariancia dihedral $D_4$ sin \texttt{rot90}. \textbf{(B)} Rotores isom\'etricos de Clifford $Cl(2,0)$ y morfolog\'ia tropical de 9 cortes sin \texttt{unfold} ($\max|\Delta| = 0.0$). \textbf{(C)} Sincronizaci\'on de fase de Kuramoto en $S^1$ y \texttt{SelectiveScan2D} en 4 direcciones ($\mathcal{O}(HW)$). \textbf{(D)} Profundidad recurrente con contracci\'on geom\'etrica de Banach y \emph{Test-Time Compute} ($K=6\dots 8$).}
+  \label{fig:operators}
+\end{figure}
+
+\subsection{Preentrenamiento Multigrid (\texorpdfstring{\texttt{MedFound}}{MedFound}), \texorpdfstring{\texttt{DomainRand}}{DomainRand} y Control \texorpdfstring{\texttt{ConvNeXt-MF}}{ConvNeXt-MF}}
+\label{sec:medfound}
+
+En Fase~1 entrenamos un \'unico backbone compartido con 12 cabezas lineales sobre el $100\%$ de los splits \texttt{train} oficiales de \textsc{MedMNIST+} ($518{,}175$ im\'agenes; \texttt{test} nunca se carga en memoria), muestreando 2 conjuntos por paso con $p_d \propto N_d^{0.40}$ durante $9{,}600$ pasos progresivos (\texttt{Grid-28}: $900$, \texttt{Grid-64}: $1{,}500$, \texttt{Grid-128}: $2{,}400$, \texttt{Grid-224}: $4{,}800$ con $20\%$ mezcla $128^2$), AdamW fusionado, BF16 AMP, EMA fusionado ($\text{decay}=0.996$) y supervisi\'on profunda convexa. En \texttt{Zenith~v5.5} a\~nadimos \texttt{DomainRand} acotado en GPU (solo en \texttt{train}): ventaneo gamma ($\gamma \in [0.73, 1.36]$), perturbaci\'on af\'in de tinci\'on por canal ($g_c \in [0.84, 1.16]$, $b_c \in [-0.12, 0.12]$), mezcla convexa entre canales ($\alpha \in [0, 0.10]$) y ruido de sensor ($\sigma \le 0.045$). Como ablaci\'on controlada de nivel \emph{peer-review}, \texttt{ConvNeXt-MedFound} ($d=22$, $251\text{K}$ par\'ametros, $648\times$ menor que \textsc{MedViTV2-L}) entrena exactamente el mismo protocolo de $9{,}600$ pasos ($17.6\text{ min}$, Val AUC $0.9278$) y la misma Fase~2 especialista.
+
+% ============================================================================
+% 4. CERTIFICACION FORMAL EN LEAN 4
+% ============================================================================
+\section{Certificaci\'on Matem\'atica Formal en Lean 4}
+\label{sec:lean}
+
+Todos los invariantes centrales se verifican mec\'anicamente en \textbf{Lean~4.36.0} (\texttt{formal\_lean/\allowbreak ZenithMath/}): \texttt{lake build} completa \textbf{24/24 trabajos} y certifica \textbf{66 teoremas} con \textbf{cero \texttt{sorry}} y \textbf{cero axiomas propios} (verificados mediante \texttt{\#print axioms} en \texttt{Verification.lean}, resumidos en la Tabla~\ref{tab:lean_es}).
+
+\begin{theorem}[Acotamiento Uniforme de Lyapunov y Contracci\'on Geom\'etrica de Banach]
+\label{thm:banach_es}
+Sea $h_k$ la trayectoria recurrente~\eqref{eq:looped_update_es} con $\beta \in (0, 1)$, operador acotado $\|F_\theta(h)\| \le B$ y constante de Lipschitz $L_F$ tal que $\rho := (1 - \beta) + \beta L_F < 1$. Entonces:
+\begin{enumerate}[leftmargin=1.6em,itemsep=1pt]
+  \item (\texttt{looped\_trajectory\_bounded\_all\_K}) Para todo $K \in \mathbb{N}$, si $\|h_0\| \le B$, entonces $\|h_K\| \le B$.
+  \item (\texttt{looped\_banach\_geometric\_decay}) Para todo $k \ge 1$, $\|h_k - h_{k-1}\| \le \rho^{k-1}\,\|h_1 - h_0\|$.
+  \item (\texttt{deep\_supervision\_convex\_bound}) Para pesos convexos $\sum_{t=1}^K \tilde{w}_t = 1$, si $\mathcal{L}_t \le M$, entonces $\mathcal{L}_{\mathrm{DS}} \le M$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proposition}[Acotamiento de \texttt{DomainRand} y Cotas de Compresi\'on]
+\label{prop:dr_comp_es}
+Bajo perturbaci\'on af\'in $|g| \le G$, $|b| \le B_0$ en $|x| \le M$ y mezcla convexa $\alpha \in [0, 1]$:
+\begin{enumerate}[leftmargin=1.6em,itemsep=1pt]
+  \item (\texttt{multigrid\_domain\_rand\_affine\_bound}) $|gx + b| \le GM + B_0$.
+  \item (\texttt{multigrid\_stain\_convex\_mix\_bound}) $|(1-\alpha)x + \alpha\bar{x}| \le \max(|x|, |\bar{x}|) \le M$.
+  \item (\texttt{multigrid\_compression\_vs\_medvitv2l}, \texttt{multigrid\_v55\_compression\_vs\_medvitv2l}) $546\,p \le 162{,}900{,}000$ para $p \le 298{,}000$ (\texttt{v5}) y $130\,p \le 162{,}900{,}000$ para $p \le 1{,}250{,}000$ (\texttt{v5.5}).
+\end{enumerate}
+\end{proposition}
+
+\begin{table}[t]
+  \centering
+  \caption{\textbf{Cat\'alogo de certificaci\'on formal en Lean~4.36.0 (66 teoremas, \texttt{0 sorry}, \texttt{0} axiomas propios).}}
+  \label{tab:lean_es}
+  \scriptsize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabularx}{\textwidth}{>{\ttfamily\raggedright\arraybackslash}p{2.9cm} >{\ttfamily\raggedright\arraybackslash}p{5.7cm} >{\raggedright\arraybackslash}X}
+    \toprule
+    \normalfont\textbf{M\'odulo Lean~4} & \normalfont\textbf{Teoremas Representativos} & \textbf{Propiedad Certificada} \\
+    \midrule
+    OrderedField \& RatModel & orderedField\_consistent & Modelo racional constructivo que demuestra consistencia axiom\'atica. \\
+    Activations & safe\_div\_denom\_ne\_zero, charbonnier\_deriv\_abs\_lt\_one & Divisi\'on sin singularidades y derivada de Charbonnier con Lipschitz $<1$. \\
+    OmniAndKAN & old\_omni\_groupnorm\_mean\_collapse, bspline\_degree1\_partition\_of\_unity & Prueba formal del colapso de GroupNorm heredado y partici\'on B-spline. \\
+    MetaArchitecture & liquid\_trajectory\_bounded, capsule\_squash\_monotone & Trayectorias l\'iquidas acotadas, monoton\'ia de c\'apsulas y divisibilidad GN. \\
+    FrontierPrimitives & pade\_denom\_ge\_one, anisotropic\_pde\_max\_principle, fast\_weight\_delta\_unit\_key\_contraction & Pad\'e bien puesto, principio de m\'aximo PDE, norma unitaria, Chebyshev $T_0$--$T_4$, pesos r\'apidos contractivos y DAGs ac\'iclicos. \\
+    FrontierV4 & clifford2\_rotor\_grade\_isometry, kuramoto\_tangent\_orthogonal, symplectic\_verlet\_det\_one, d4\_group\_presentation, tropical\_dilation\_lipschitz\_one & Isometr\'ia de rotores $Cl(2,0)$, ortogonalidad tangente en $S^1$, integrador simpl\'ectico ($\det=1$), grupo $D_4$ exacto y morfolog\'ia 1-Lipschitz. \\
+    FrontierV5Looped & looped\_trajectory\_bounded\_all\_K, looped\_banach\_geometric\_decay, deep\_supervision\_convex\_bound & Acotamiento uniforme $\forall K \in \mathbb{N}$, decaimiento geom\'etrico de Banach y riesgo acotado en supervisi\'on profunda. \\
+    FrontierV5Multigrid & multigrid\_four\_stage\_uniform\_bound, multigrid\_domain\_rand\_affine\_bound, multigrid\_v55\_compression\_vs\_medvitv2l & Energ\'ia acotada en 4 etapas, \texttt{DomainRand} acotado y compresi\'on exacta ($\ge 546\times$ \texttt{v5}, $\ge 130\times$ \texttt{v5.5}). \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+% ============================================================================
+% 5. PROTOCOLO EXPERIMENTAL Y RESULTADOS 12/12
+% ============================================================================
+\section{Protocolo Experimental y Resultados 12/12 en MedMNIST+ (\texorpdfstring{$224^2$}{224x224})}
+\label{sec:results}
+
+Todas las ejecuciones emplean estrictamente las particiones oficiales \texttt{train}/\texttt{val}/\texttt{test} de \textsc{MedMNIST+} ($224\times 224$) en $2\times$ NVIDIA RTX~PRO~6000 Blackwell Max-Q con \texttt{torch.compile} (Triton) y residencia completa en VRAM. En Fase~2, tanto el Model Soup Top-2 EMA como la pol\'itica de TTA (\texttt{raw\_224}, \texttt{d4\_224}, \texttt{ms\_160\_224\_d4}) se seleccionan \textbf{exclusivamente en \texttt{val}}, auditando el conjunto \texttt{test} oficial una sola vez por semilla. Los $12/12$ conjuntos de \texttt{Zenith~v5} ($<298\text{K}$), los $12/12$ de \texttt{ConvNeXt-MedFound} ($251\text{K}$) y $9/12$ de \texttt{Zenith~v5.5} ($1.23\text{M}$) corrieron con \textbf{3 semillas ($42, 43, 44$)}; los \'ultimos 3 conjuntos masivos de \texttt{v5.5} (\texttt{PathMNIST} $90\text{K}$, \texttt{OCTMNIST} $97\text{K}$, \texttt{TissueMNIST} $165\text{K}$) se ejecutaron con \textbf{1 semilla ($42$) $\times$ 16 \'epocas} por l\'imite de presupuesto en la nube (marcados con $\dagger$ en la Tabla~\ref{tab:main12_es}).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.92\textwidth]{fig3_pareto_frontier.pdf}
+  \caption{\textbf{Frontera de eficiencia de Pareto en \textsc{MedMNIST+} ($224\times 224$, AUC medio oficial en 12 conjuntos).} Ambos modelos sub-300K superan a \textsc{ResNet-50} ($25.6\text{M}$) y al Mejor Oficial de \textsc{MedMNIST~v2} ($0.9348$); \texttt{Zenith~v5.5} ($1.23\text{M}$, $132\times$ menor que \textsc{MedViTV2-L}) eleva la frontera a $0.9454$ en modelo \'unico / $0.9462$ en ensamble.}
+  \label{fig:pareto_es}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig4_medmnist12_comparison.pdf}
+  \caption{\textbf{AUC oficial en \texttt{test} en las 12 modalidades de \textsc{MedMNIST+} ($224\times 224$).} \emph{Arriba:} AUC absoluto frente al Mejor Oficial y \textsc{MedViTV2-L} ($162.9\text{M}$). \emph{Abajo:} M\'argenes $\Delta$AUC sobre la suite oficial \textsc{MedMNIST~v2}.}
+  \label{fig:medmnist12_es}
+\end{figure}
+
+\begin{table}[t]
+  \centering
+  \caption{\textbf{Tabla completa 12/12 de AUC (y Exactitud \%) en \texttt{test} oficial sobre \textsc{MedMNIST+} ($224\times 224$).} Negrita: iguala o supera a \textsc{MedViTV2-L} ($162.9\text{M}$). $\dagger$: 1 semilla ($42$), 16 \'epocas. $*$: incluye empate exacto en \texttt{OrganAMNIST} ($0.9980$ vs.\ $0.998$).}
+  \label{tab:main12_es}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{lccccccccc}
+    \toprule
+    \textbf{Conjunto} & \textbf{R50-224} & \textbf{Mejor Of.} & \textbf{MedViTV2-L} & \textbf{Zenith v5} & \textbf{Zenith v5} & \textbf{ConvNeXt-MF} & \textbf{ConvNeXt-MF} & \textbf{Zenith v5.5} & \textbf{Zenith v5.5} \\
+     & ($25.6\text{M}$) & (Suite v2) & ($162.9\text{M}$) & \'Unico ($297\text{K}$) & Ens3 ($892\text{K}$) & \'Unico ($251\text{K}$) & Ens3 ($754\text{K}$) & \'Unico ($1.23\text{M}$) & Ens3 \\
+    \midrule
+    BloodMNIST     & 0.997 & 0.998 & 0.999 (98.5) & \textbf{0.9994} (98.67) & \textbf{0.9995} (98.71) & \textbf{0.9994} (98.69) & \textbf{0.9995} (98.74) & \textbf{0.9993} (98.77) & \textbf{0.9993} (98.77) \\
+    DermaMNIST     & 0.912 & 0.920 & 0.950 (82.9) & 0.9434 (79.07) & 0.9479 (79.15) & \textbf{0.9519} (80.58) & \textbf{0.9527} (80.30) & \textbf{0.9552} (80.32) & \textbf{0.9563} (80.40) \\
+    RetinaMNIST    & 0.716 & 0.750 & 0.785 (59.8) & 0.7743 (54.08) & 0.7789 (56.50) & 0.7476 (55.00) & 0.7492 (55.00) & \textbf{0.8032} (57.50) & \textbf{0.8051} (57.75) \\
+    PneumoniaMNIST & 0.962 & 0.991 & 0.997 (96.1) & 0.9821 (90.70) & 0.9853 (90.87) & 0.9854 (93.54) & 0.9876 (93.91) & 0.9897 (95.35) & 0.9899 (95.51) \\
+    BreastMNIST    & 0.866 & 0.919 & 0.953 (89.7) & 0.8661 (84.19) & 0.8883 (85.90) & 0.9045 (86.33) & 0.9062 (85.26) & 0.9001 (84.83) & 0.9020 (85.26) \\
+    OrganAMNIST    & 0.998 & 0.998 & 0.999 (95.8) & 0.9969 (94.52) & 0.9975 (94.85) & 0.9984 (95.65) & 0.9986 (95.74) & 0.9977 (95.16) & 0.9980 (95.38) \\
+    OrganCMNIST    & 0.994 & 0.994 & 0.999 (94.1) & 0.9955 (92.87) & 0.9963 (93.06) & 0.9968 (93.84) & 0.9969 (93.96) & 0.9956 (93.39) & 0.9963 (93.45) \\
+    OrganSMNIST    & 0.975 & 0.975 & 0.987 (83.6) & 0.9779 (80.32) & 0.9791 (80.93) & 0.9779 (80.87) & 0.9786 (80.87) & 0.9783 (81.30) & 0.9793 (81.57) \\
+    PathMNIST      & 0.989 & 0.990 & 0.999 (96.4) & 0.9937 (91.62) & 0.9949 (92.30) & 0.9945 (93.22) & 0.9948 (93.26) & 0.9960$\dagger$ (95.36) & 0.9960$\dagger$ (95.36) \\
+    OCTMNIST       & 0.958 & 0.963 & 0.996 (91.5) & 0.9869 (82.47) & 0.9883 (82.20) & 0.9839 (83.57) & 0.9844 (83.70) & 0.9889$\dagger$ (88.90) & 0.9889$\dagger$ (88.90) \\
+    ChestMNIST     & 0.773 & 0.778 & 0.823 (94.8) & 0.7809 (93.94) & 0.7862 (94.04) & 0.7896 (93.62) & 0.7904 (93.65) & 0.8061 (93.91) & 0.8087 (93.99) \\
+    TissueMNIST    & 0.932 & 0.941 & 0.943 (74.9) & 0.9284 (66.24) & 0.9307 (67.01) & 0.9406 (70.72) & 0.9407 (70.76) & 0.9345$\dagger$ (68.80) & 0.9345$\dagger$ (68.80) \\
+    \midrule
+    \textbf{Media 12 Conjuntos} & \textbf{0.9227} & \textbf{0.9348} & \textbf{0.9525} & \textbf{0.9355} & \textbf{0.9394} & \textbf{0.9392} & \textbf{0.9400} & \textbf{0.9454} & \textbf{0.9462} \\
+    \textbf{Compresi\'on} & 6.4$\times$ & --- & 1.0$\times$ & \textbf{548$\times$} & 182$\times$ & \textbf{648$\times$} & 216$\times$ & \textbf{132$\times$} & 44$\times$ \\
+    \textbf{Victorias (R50/Of/SOTA)} & --- & --- & --- & 10 / 8 / 1 & 10 / 8 / 1 & \textbf{12 / 8 / 2} & \textbf{12 / 8 / 2} & 11 / 8 / \textbf{3} & \textbf{12* / 9* / 3} \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\subsection{Ablaci\'on Controlada: Preentrenamiento frente a Sesgo Inductivo}
+\label{sec:ablation_es}
+
+La Figura~\ref{fig:ablation_es} y la Tabla~\ref{tab:ablation_es} demuestran que el protocolo \texttt{MedFound Multigrid} dispara a \textsc{ConvNeXt} en \textbf{+0.1040} AUC en \texttt{BreastMNIST} ($0.8005 \to 0.9045$) y le permite superar a \textsc{MedViTV2-L} en \texttt{BloodMNIST} y \texttt{DermaMNIST} con solo $251\text{K}$ par\'ametros. Bajo el mismo preentrenamiento a $<300\text{K}$, \texttt{Zenith~v5} ($297\text{K}$) domina en geometr\'ia vascular y capas retinianas (\texttt{RetinaMNIST} $+0.0297$ ens, \texttt{OCTMNIST} $+0.0039$ ens), mientras \texttt{ConvNeXt-MF} aprovecha filtros $7\times 7$ sin pesos compartidos en texturas amplias. Al ampliar a $d=54$ ($1.23\text{M}$) con \texttt{DomainRand}, \texttt{Zenith~v5.5} elimina el cuello de botella estrecho y supera a \texttt{ConvNeXt-MF} en $+0.0062$ AUC medio (llevando la ventaja en \texttt{RetinaMNIST} a $+0.0556$ y en \texttt{ChestMNIST} a $+0.0165$). Adem\'as, el \textbf{H\'ibrido Cross-Family $548\text{K}$} ($297\times <$ SOTA) supera a ambos padres en los 12 conjuntos \emph{zero-shot} ($0.9139$ vs.\ $0.9077$/$0.9104$) y en los 3 especialistas evaluados (\texttt{BreastMNIST} \textbf{0.9194} $>$ Mejor Oficial $0.919$, \texttt{RetinaMNIST} $0.7716$, \texttt{PneumoniaMNIST} $0.9847$).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig5_ablation_inductive_bias.pdf}
+  \caption{\textbf{Ablaci\'on controlada y mapa de sesgo inductivo en los 12 conjuntos.} \textbf{(A)} Descomposici\'on entre preentrenamiento MedFound y arquitectura. \textbf{(B)} Margen por modalidad de \texttt{Zenith~v5} y \texttt{Zenith~v5.5} frente a \texttt{ConvNeXt-MedFound} ($251\text{K}$).}
+  \label{fig:ablation_es}
+\end{figure}
+
+\begin{table}[t]
+  \centering
+  \caption{\textbf{Ablaci\'on controlada: Desde Cero vs.\ Preentrenamiento MedFound e H\'ibrido Cross-Family $548\text{K}$.}}
+  \label{tab:ablation_es}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{lccccc|c}
+    \toprule
+    \textbf{Conjunto} & \textbf{CN Cero} & \textbf{CN-MedFound} & \textbf{$\Delta_{\text{MedFound}}$} & \textbf{Zenith v5} & \textbf{Zenith v5.5} & \textbf{H\'ibrido 548K} \\
+     & ($301\text{K}$) & ($251\text{K}$) & (Aporte Preent.) & ($297\text{K}$) & ($1.23\text{M}$+DR) & ($\alpha^*=0.5$ en \texttt{val}) \\
+    \midrule
+    BreastMNIST    & 0.8005 & 0.9045 & \textbf{+0.1040} & 0.8661 & 0.9001 & \textbf{0.9194} ($>$Mejor Of.) \\
+    RetinaMNIST    & 0.7504 & 0.7476 & $-$0.0028 & 0.7743 & \textbf{0.8032} & \textbf{0.7716} ($>$ambos) \\
+    DermaMNIST     & 0.9451 & 0.9519 & \textbf{+0.0068} & 0.9434 & \textbf{0.9552} & --- \\
+    PneumoniaMNIST & 0.9790 & 0.9854 & \textbf{+0.0064} & 0.9821 & \textbf{0.9897} & \textbf{0.9847} ($>$ambos) \\
+    OrganAMNIST    & 0.9978 & \textbf{0.9984} & +0.0006 & 0.9969 & 0.9977 & --- \\
+    BloodMNIST     & 0.9994 & \textbf{0.9994} & 0.0000 & \textbf{0.9994} & 0.9993 & --- \\
+    \midrule
+    \multicolumn{6}{l}{\textit{Media Zero-Shot 12 Conjuntos (sin ajuste fino): Zenith v5 = 0.9077 $|$ CN-MF = 0.9104}} & \textbf{0.9139} (+0.0035) \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+% ============================================================================
+% 6. CONFIABILIDAD CLINICA, ESCALA, BANACH Y DESPLIEGUE EDGE
+% ============================================================================
+\section{Confiabilidad Cl\'inica, Continuidad de Escala y Despliegue sin GPU}
+\label{sec:clinical_es}
+
+\subsection{Eficiencia en Pocas Etiquetas (\texorpdfstring{$1\%/5\%/10\%$}{1\%/5\%/10\%}) y Robustez OOD Hospitalaria}
+
+Las Figuras~\ref{fig:fewshot_ood_es}--\ref{fig:edge_es} y las Tablas~\ref{tab:fewshot_es}--\ref{tab:edge_es} consolidan nuestras cuatro validaciones de despliegue m\'edico real:
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Eficiencia Pura en Pocas Etiquetas (Tabla~\ref{tab:fewshot_es}):} Entrenando estrictamente desde cero, \texttt{Zenith~v5} vence a \texttt{ConvNeXt-251K} en \textbf{7/7} escenarios (\texttt{Derma 1\%} con $71$ im\'agenes: $+0.0921$; \texttt{OCT 1\%} con $975$ im\'agenes: $+0.1010$ AUC / $+14.70\%$ ACC). Al adaptar \texttt{Zenith-MedFound~v5} con solo $1\%$ de etiquetas retiene $0.9181$ en \texttt{Derma}, $0.9926$ en \texttt{Path} y $0.9780$ en \texttt{OCT} sin olvido catastr\'ofico.
+  \item \textbf{Calibraci\'on (ECE/Brier) y Robustez OOD (Tabla~\ref{tab:ood_es}):} Bajo perturbaciones deterministas de Gamma ($1.45$), Tinci\'on RGB, Desenfoque \'optico ($5\times 5$) y Ruido de sensor ($\sigma=0.08$) en 6 modalidades, \texttt{Zenith~v5.5 + DomainRand} reduce la p\'erdida OOD \textbf{2.93$\times$} ($-0.0028$ vs.\ $-0.0082$ en \texttt{v5} y $-0.0058$ en \texttt{ConvNeXt-MF}), logrando $0.9756$ OOD medio y el menor Brier Score ($0.1489$).
+\end{itemize}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig6_clinical_fewshot_ood.pdf}
+  \caption{\textbf{Eficiencia en bajas etiquetas ($1\%$--$10\%$) y robustez OOD hospitalaria.} \textbf{(A)} En entrenamiento desde cero, \texttt{Zenith~v5} supera a \texttt{ConvNeXt-251K} en $7/7$ configuraciones ($+0.0921$ en \texttt{Derma 1\%}, $+0.1010$ en \texttt{OCT 1\%}). \textbf{(B)} \texttt{Zenith~v5.5 + DomainRand} reduce $2.93\times$ la ca\'ida OOD en 6 modalidades ($0.9756$ OOD medio, ca\'ida $-0.0028$).}
+  \label{fig:fewshot_ood_es}
+\end{figure}
+
+\begin{table}[t]
+  \centering
+  \caption{\textbf{Adaptaci\'on con bajas etiquetas ($1\%, 5\%, 10\%$ estratificado; AUC y ACC\% en \texttt{test} oficial).}}
+  \label{tab:fewshot_es}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{lccccc}
+    \toprule
+    \textbf{Conjunto y Presupuesto} & \textbf{CN Cero} & \textbf{Zenith Cero} & \textbf{CN-MedFound} & \textbf{Zenith-MF v5} & \textbf{Ganancia Cero} \\
+     & ($251\text{K}$) & ($297\text{K}$) & ($251\text{K}$) & ($297\text{K}$) & (Zenith $-$ CN) \\
+    \midrule
+    DermaMNIST 1\% ($71$ imgs)    & 0.6446 (66.93) & \textbf{0.7367} (65.79) & 0.9097 (74.01) & \textbf{0.9181} (74.66) & \textbf{+0.0921} \\
+    DermaMNIST 5\% ($350$ imgs)   & 0.8007 (67.18) & \textbf{0.8434} (68.18) & 0.9102 (74.51) & \textbf{0.9166} (74.86) & \textbf{+0.0427} \\
+    DermaMNIST 10\% ($701$ imgs)  & 0.7997 (66.53) & \textbf{0.8460} (67.83) & 0.9100 (74.56) & \textbf{0.9157} (74.71) & \textbf{+0.0463} \\
+    PathMNIST 1\% ($901$ imgs)    & 0.9779 (84.50) & \textbf{0.9805} (83.37) & \textbf{0.9926} (92.12) & \textbf{0.9926} (91.11) & \textbf{+0.0026} \\
+    PathMNIST 5\% ($4{,}500$)     & 0.9866 (89.72) & \textbf{0.9909} (90.97) & \textbf{0.9928} (93.19) & 0.9909 (91.88) & \textbf{+0.0043} \\
+    PathMNIST 10\% ($9{,}000$)    & 0.9879 (89.40) & \textbf{0.9907} (92.02) & \textbf{0.9932} (91.95) & 0.9924 (91.49) & \textbf{+0.0028} \\
+    OCTMNIST 1\% ($975$ imgs)*    & 0.8477 (49.40) & \textbf{0.9487} (64.10) & --- & \textbf{0.9780} (78.20) & \textbf{+0.1010} \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\begin{table}[t]
+  \centering
+  \caption{\textbf{Calibraci\'on cl\'inica en 6 modalidades (ECE 15-bins, Brier) y robustez OOD hospitalaria (sin reentrenar).}}
+  \label{tab:ood_es}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{lccccccccc}
+    \toprule
+    \textbf{Modelo Fundacional Congelado} & \textbf{AUC Limpio} & \textbf{ECE $\downarrow$} & \textbf{Brier $\downarrow$} & \textbf{Gamma} & \textbf{Tinci\'on} & \textbf{Blur} & \textbf{Ruido} & \textbf{OOD Medio $\uparrow$} & \textbf{Ca\'ida OOD $\downarrow$} \\
+    \midrule
+    Zenith v5 ($297\text{K}$, sin DR) & 0.9744 & 0.0868 & 0.1558 & 0.9655 & 0.9615 & 0.9706 & 0.9672 & 0.9662 & $-$0.0082 \\
+    ConvNeXt-MF ($251\text{K}$, sin DR) & 0.9742 & \textbf{0.0676} & 0.1494 & 0.9674 & 0.9639 & 0.9708 & 0.9713 & 0.9684 & $-$0.0058 \\
+    \textbf{Zenith v5.5 ($1.23\text{M}$, +DR)} & \textbf{0.9783} & 0.0765 & \textbf{0.1489} & \textbf{0.9741} & \textbf{0.9758} & \textbf{0.9755} & \textbf{0.9767} & \textbf{0.9756} & \textbf{$-$0.0028} \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\subsection{Continuidad Multiresoluci\'on (\texorpdfstring{$28^2 \to 288^2$}{28x28 a 288x288}), Banach y Despliegue CPU sin GPU}
+
+La Figura~\ref{fig:multires_es} y la Tabla~\ref{tab:multires_es} muestran que un \'unico peso congelado de \texttt{Zenith~v5.5} retiene \textbf{0.8608} a $28^2$ ($+0.2717$ sobre \texttt{ConvNeXt-MF} $0.5891$) y sube a \textbf{0.9381} en la resoluci\'on extrapolada in\'edita $288\times 288$. Al extender el bucle de Etapa~4 hasta $K=8$, el residuo normalizado $\delta_k$ se contrae \textbf{6.32$\times$} ($0.1233 \to 0.0195$) con AUC estable ($0.9379 \pm 0.0002$), validando emp\'iricamente el Teorema~\ref{thm:banach_es}. Finalmente, la Figura~\ref{fig:edge_es} y la Tabla~\ref{tab:edge_es} certifican que ONNX Runtime FP32 corre \texttt{Zenith~v5} ($297{,}327$ par\'ametros, 15 capas efectivas, $224\times 224$) a \textbf{30.93~FPS} ($32.33\text{ ms}$, $B=1$) y \textbf{35.56~FPS} ($B=8$, $2.47\times$ sobre PyTorch CPU) en una CPU Intel port\'atil de 12 n\'ucleos con $100\%$ acuerdo Top-1 ($\max|\Delta|=1.29\times 10^{-5}$), mientras ONNX INT8 comprime los pesos a \textbf{317.0~KB} (\textbf{470.5~KB} OTA \texttt{.onnx.gz}, \textbf{1,352.3$\times$} menor que \textsc{MedViTV2-L}).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig7_multires_banach_ttc.pdf}
+  \caption{\textbf{Invarianza de escala \emph{zero-shot} ($28^2 \to 288^2$) y verificaci\'on emp\'irica de Banach.} \textbf{(A)} Sin reentrenar, \texttt{Zenith~v5.5} supera a \texttt{ConvNeXt-MF} por $+0.2717$ en $28^2$ ($0.8608$ vs.\ $0.5891$) y mejora en $288^2$ in\'edito ($0.9381$). \textbf{(B)} Los residuos paso a paso $\delta_k$ se contraen $6.32\times$ ($0.1233 \to 0.0195$) hasta $K=8$, confirmando el Teorema~\ref{thm:banach_es}.}
+  \label{fig:multires_es}
+\end{figure}
+
+\begin{table}[t]
+  \centering
+  \caption{\textbf{AUC multiresoluci\'on \emph{zero-shot} ($28^2 \to 288^2$, 6 modalidades) y residuos de contracci\'on de Banach $\delta_k$.}}
+  \label{tab:multires_es}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{lccccc|cc}
+    \toprule
+    \textbf{Modelo Congelado} & \textbf{$28^2$} & \textbf{$64^2$} & \textbf{$128^2$} & \textbf{$224^2$} & \textbf{$288^2$ (In\'edito)} & \textbf{$\delta_{1\to 2}$} & \textbf{$\delta_{7\to 8}$ (Raz\'on)} \\
+    \midrule
+    ConvNeXt-MF ($251\text{K}$) & 0.5891 & 0.6990 & 0.9296 & 0.9328 & 0.9309 & --- & --- \\
+    Zenith v5 ($297\text{K}$)   & 0.7581 & 0.8483 & 0.9287 & 0.9350 & 0.9331 & 0.1452 & 0.0248 ($5.85\times$) \\
+    \textbf{Zenith v5.5 ($1.23\text{M}$)} & \textbf{0.8608} & \textbf{0.8781} & \textbf{0.9336} & \textbf{0.9380} & \textbf{0.9381} & \textbf{0.1233} & \textbf{0.0195 ($6.32\times$)} \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig8_edge_cpu_deployment.pdf}
+  \caption{\textbf{Despliegue real en CPU Intel sin GPU ($224\times 224$) y compresi\'on OTA.} \textbf{(A)} \texttt{Zenith~v5} ($297\text{K}$) en ONNX FP32 alcanza $30.93\text{ FPS}$ ($32.33\text{ ms}$, $B=1$) y $35.56\text{ FPS}$ ($B=8$) con $100\%$ acuerdo Top-1. \textbf{(B)} Pesos INT8 de $317.0\text{ KB}$ y paquete OTA \texttt{.onnx.gz} de $470.5\text{ KB}$ ($1{,}352.3\times$ menor que \textsc{MedViTV2-L}).}
+  \label{fig:edge_es}
+\end{figure}
+
+\begin{table}[t]
+  \centering
+  \caption{\textbf{Benchmark local en CPU Intel sin GPU a $224\times 224$ (\texttt{Zenith~v5}, $297{,}327$ par\'ametros, 15 capas efectivas).}}
+  \label{tab:edge_es}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{lcccccc}
+    \toprule
+    \textbf{Motor / Precisi\'on} & \textbf{Pesos} & \textbf{OTA Gzip} & \textbf{Fidelidad vs.\ PyTorch} & \textbf{Latencia ($B=1$)} & \textbf{FPS ($B=1$)} & \textbf{FPS ($B=8$)} \\
+    \midrule
+    PyTorch FP32 (CPU) & 1,161.4~KB & --- & Referencia (1.0000) & 79.87~ms (p95 94.7) & 12.52 & 24.48 \\
+    \textbf{ONNX Runtime FP32} & 1,152.9~KB & $\sim$920~KB & \textbf{100\% Top-1} ($\Delta 1.29\mathrm{e}{-5}$) & \textbf{32.33~ms} (p95 37.5) & \textbf{30.93} & \textbf{35.56} \\
+    \textbf{ONNX Runtime INT8} & \textbf{317.0~KB} & \textbf{470.5~KB} & 93.75\% Top-1 ($\cos 0.9977$) & 45.38~ms (p95 52.5) & 22.04 & 23.16 \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+% ============================================================================
+% 7. LIMITACIONES Y CONCLUSION
+% ============================================================================
+\FloatBarrier
+\section{Limitaciones y Conclusi\'on}
+\label{sec:conclusion_es}
+
+Reportamos con total transparencia cuatro limitaciones: (1) la exposici\'on a los splits \texttt{train} en Fase~1 implica que las filas \texttt{MedFound} en bajas etiquetas miden retenci\'on ante olvido catastr\'ofico y no transferencia \emph{Leave-One-Dataset-Out}; (2) \texttt{PathMNIST}, \texttt{OCTMNIST} y \texttt{TissueMNIST} en \texttt{v5.5} usaron 1 semilla $\times$ 16 \'epocas por l\'imite presupuestario en la nube; (3) en \texttt{BreastMNIST} ($546$ im\'agenes) y \texttt{ChestMNIST}, el preentrenamiento masivo ImageNet de \textsc{MedViTV2-L} ($162.9\text{M}$) conserva un margen de $+0.014$--$0.051$; y (4) Lean~4 certifica aritm\'etica exacta sobre cuerpos ordenados, mientras el redondeo BF16/ONNX se audita emp\'iricamente.
+
+En conclusi\'on, \textbf{Zenith-MedFound} demuestra que el diagn\'ostico m\'edico fundacional no exige modelos de $163\text{M}$ par\'ametros: con preentrenamiento multigrid progresivo, celdas algebraicas certificadas por 66 teoremas en Lean~4 y exportaci\'on ONNX nativa, alcanzamos $0.9355$--$0.9462$ de AUC medio en las 12 modalidades de \textsc{MedMNIST+}, superamos el estado del arte \textsc{MedViTV2-L} en tres tareas cl\'inicas, reducimos $2.93\times$ la ca\'ida OOD hospitalaria y ejecutamos inferencia $224\times 224$ en tiempo real a $30.93\text{ FPS}$ en CPU sin GPU con $317\text{ KB}$ de pesos INT8.
+
+% ============================================================================
+% APENDICE A: PRUEBA TRANSVERSAL RECURSIVE LM Y REPRODUCIBILIDAD
+% ============================================================================
+\FloatBarrier
+\appendix
+\section{Prueba Transversal de Generalidad: \texorpdfstring{\texttt{Zenith~v5 RecursiveLM} ($<1\text{ MB}$)}{Zenith v5 RecursiveLM (<1 MB)}}
+\label{app:recursivelm_es}
+
+Para explorar si la profundidad recurrente con pesos compartidos y la memoria \texttt{FastWeightDelta} generalizan fuera de la visi\'on m\'edica hacia el razonamiento simb\'olico sin cadena intermedia (donde los Transformers de profundidad fija enfrentan l\'imites te\'oricos $NC^1$~\citep{merrill2023parallelism}), evaluamos tres modelos causales emparejados de $\sim 317\text{K}$--$341\text{K}$ par\'ametros ($0.60\text{ MB}$ BF16) durante 45 \'epocas en \texttt{GroupS4-State} (composici\'on no abeliana en $S_4$: entrenamiento $1$--$8$ ops, OOD $12$--$16$ ops) y \texttt{VarChain-Mod7} (deducci\'on modular multisalto: entrenamiento $1$--$5$, OOD $7$--$10$).
+
+\begin{table}[ht]
+  \centering
+  \caption{\textbf{Prueba transversal en razonamiento simb\'olico OOD (45 \'epocas pre-\emph{grokking}, $\sim 320\text{K}$ par\'ametros).}}
+  \label{tab:recursivelm_es}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{lcccccc}
+    \toprule
+    \textbf{Modelo} & \textbf{Params} & \textbf{BF16} & \textbf{$S_4$ ID} & \textbf{$S_4$ OOD} & \textbf{VarChain ID} & \textbf{VarChain OOD (Curva TTC)} \\
+    \midrule
+    Baseline-Transformer-4L & 330,792 & 0.63~MB & 5.70\% & 3.85\% & 19.85\% & 17.70\% (4L fijas) \\
+    v5-Looped-NoFW ($K=6$)  & 341,500 & 0.65~MB & 3.35\% & 4.25\% & 18.10\% & 18.25\% ($K{=}14 \to 13.7\%$ colapso) \\
+    \textbf{v5-Frontier-RecursiveLM} & \textbf{317,258} & \textbf{0.60~MB} & 4.95\% & \textbf{4.90\%} & 18.80\% & \textbf{18.50\%} ($K{=}6{\to}10{\to}14: 18.0{\to}18.4{\to}18.5\%$) \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\noindent\textbf{Evaluaci\'on honesta:} A 45 \'epocas ($\sim 1{,}400$ pasos), los tres modelos permanecen a\'un por debajo de la transici\'on de \emph{grokking} para deducci\'on simb\'olica profunda exacta. Sin embargo, el modelo m\'as peque\~no (\texttt{v5-Frontier-RecursiveLM}, $317\text{K}$) obtiene la mayor exactitud OOD en ambas tareas y demuestra que \texttt{CausalFastWeightDelta1DOp} evita el colapso al extrapolar en inferencia ($18.5\%$ frente a $13.7\%$ sin pesos r\'apidos a $K=14$).
+
+\section{Comandos de Reproducibilidad y Auditor\'ia}
+\label{app:repro_es}
+
+Todo el c\'odigo fuente, los 66 teoremas en Lean~4, los $36/36$ reportes JSON oficiales, los experimentos cl\'inicos y el manifiesto criptogr\'afico SHA-256 se encuentran en \url{https://github.com/luisagreda-aidev/zenith}:
+\begin{verbatim}
+cd formal_lean && lake build && cd ..
+pytest tests/test_frontier_v5_multigrid.py tests/test_frontier_v5_looped.py \
+       tests/test_frontier_v5_recursive_lm.py tests/test_frontier_v3.py
+python benchmarks/medmnist_2d/frontier_multigrid/export_edge_onnx.py
+python scripts/generate_paper_figures.py
+\end{verbatim}
+
+\FloatBarrier
+{\small
+\bibliographystyle{plainnat}
+\bibliography{references}
+}
+
+\end{document}

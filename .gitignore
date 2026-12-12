@@ -33,6 +33,18 @@ experiments/
 *.h5
 *.png
 !assets/figures/*.png
+!assets/figures/*.pdf
+
+# LaTeX build intermediates & local Zenodo staging bundle
+paper/latex/*.aux
+paper/latex/*.bbl
+paper/latex/*.blg
+paper/latex/*.out
+paper/latex/*.toc
+paper/latex/*.fls
+paper/latex/*.fdb_latexmk
+paper/latex/*.synctex.gz
+paper/zenodo_release/
 test_*_registry/
 test_registry/
 test_logs/

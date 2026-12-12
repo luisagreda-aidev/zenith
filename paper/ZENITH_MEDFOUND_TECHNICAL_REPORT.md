@@ -1,6 +1,7 @@
 # Zenith-MedFound: Formally Verified Multigrid Pretraining and Algebraic Neural Cells for 500× Compressed Real-Time Edge Medical Diagnostics
 
-**Author:** Luis Agreda  
+**Author:** Luis Eduardo Agreda Gonzalez (`1Quant Labs`, Caracas, Venezuela · ORCID: `0009-0005-0761-9337`)  
+**Compiled LaTeX Preprints:** [English PDF (17 pp.)](latex/zenith_medfound_paper_en.pdf) | [Spanish PDF (14 pp.)](latex/zenith_medfound_paper_es.pdf)  
 **Repository:** `github.com/luisagreda-aidev/zenith`  
 **Formal Proof Suite:** Lean 4.36.0 — 66 machine-checked theorems (`0 sorry`, `0 custom axioms`)  
 **Benchmark Coverage:** Full 12-Dataset MedMNIST+ (`224×224`, official held-out `test` splits)
@@ -47,6 +48,12 @@ Meanwhile, architectural claims in medical computer vision frequently suffer fro
 ## 3. Methodology
 
 ### 3.1 Zenith Frontier v5/v5.5 Multigrid Architecture
+
+![End-to-End Architecture & Multigrid Pipeline](../assets/figures/fig1_architecture_multigrid.png)
+*Figure 1: End-to-end Zenith-MedFound architecture, Progressive 4-Resolution Multigrid Pretraining, Lean 4 formal verification kernel, and zero-GPU edge deployment.*
+
+![Formally Verified Algebraic Neural Operators](../assets/figures/fig2_algebraic_operators.png)
+*Figure 2: Mechanistic breakdown of Zenith-MedFound's certified algebraic operators: ONNX-native $D_4$ orbit pooling, $Cl(2,0)$ Clifford rotors, zero-unfold 9-slice Tropical morphology, Kuramoto $S^1$ + 4-way SelectiveScan2D, and looped Banach contraction.*
 
 `ZenithMultigridV5Backbone` (`zenith_core/frontier/multigrid_v5.py`) is engineered for continuous spatial resolution invariance from `28×28` to `288×288+`:
 
@@ -109,11 +116,11 @@ Every core mathematical invariant of Zenith-MedFound is machine-checked in Lean 
 
 ## 6. Main Results: Full 12-Dataset MedMNIST+ (`224×224`) Official Test Benchmark
 
-![Zenith-MedFound Efficiency Pareto Frontier](../assets/figures/fig1_pareto_frontier.png)
-*Figure 1: Log-scale parameter count vs. 12-dataset mean official held-out test AUC on MedMNIST+ (`224×224`). Both sub-300K MedFound models (`ConvNeXt-MedFound 251K` and `Zenith v5 297K`) surpass `ResNet-50 224²` (`25.6M`) and the Official MedMNIST v2 Best-of-All suite (`0.9348`). `Zenith v5.5` (`1.23M`, `132×` smaller than `MedViTV2-L`) advances the Pareto frontier to `0.9454` single / `0.9462` ensemble.*
+![Zenith-MedFound Efficiency Pareto Frontier](../assets/figures/fig3_pareto_frontier.png)
+*Figure 3: Log-scale parameter count vs. 12-dataset mean official held-out test AUC on MedMNIST+ (`224×224`). Both sub-300K MedFound models (`ConvNeXt-MedFound 251K` and `Zenith v5 297K`) surpass `ResNet-50 224²` (`25.6M`) and the Official MedMNIST v2 Best-of-All suite (`0.9348`). `Zenith v5.5` (`1.23M`, `132×` smaller than `MedViTV2-L`) advances the Pareto frontier to `0.9454` single / `0.9462` ensemble.*
 
-![Per-Dataset Official Test AUC Comparison](../assets/figures/fig2_medmnist12_comparison.png)
-*Figure 2: Per-dataset official held-out test AUC across all 12 MedMNIST+ (`224×224`) tasks (top) and exact margins over Official MedMNIST v2 Best-of-All baselines (bottom). `SOTA` markers highlight datasets where our models beat `162.9M`-parameter `MedViTV2-L`.*
+![Per-Dataset Official Test AUC Comparison](../assets/figures/fig4_medmnist12_comparison.png)
+*Figure 4: Per-dataset official held-out test AUC across all 12 MedMNIST+ (`224×224`) tasks (top) and exact margins over Official MedMNIST v2 Best-of-All baselines (bottom). `SOTA` markers highlight datasets where our models beat `162.9M`-parameter `MedViTV2-L`.*
 
 ### Table 1: Complete 12/12 Official Held-Out `TEST` AUC & Accuracy (`224×224`)
 
@@ -138,6 +145,9 @@ Every core mathematical invariant of Zenith-MedFound is machine-checked in Lean 
 
 ### 6.1 Isolating Pretraining vs. Architecture (Peer-Review Ablation Takeaways)
 
+![Controlled Peer-Review Ablation & Inductive-Bias Map](../assets/figures/fig5_ablation_inductive_bias.png)
+*Figure 5: Controlled peer-review ablation isolating MedFound pretraining lift (`ConvNeXt` Scratch → `ConvNeXt-MedFound`) vs. architectural inductive bias across all 12 MedMNIST+ modalities.*
+
 Our 12/12 controlled ablation (`ConvNeXt-300K Scratch` vs. `ConvNeXt-MedFound-251K` vs. `Zenith v5 297K` vs. `Zenith v5.5 1.23M`) yields three transparent scientific findings:
 
 1. **MedFound Multigrid Pretraining Is Architecture-Agnostic and Massive:** Comparing `ConvNeXt-300K` from scratch against `ConvNeXt-MedFound-251K` (trained on identical splits, `50K` fewer params) yields **`+0.1040`** AUC on `BreastMNIST` (`0.8005 → 0.9045`), **`+0.0068`** on `DermaMNIST` (`0.9451 → 0.9519`, surpassing `MedViTV2-L 0.950`), and **`+0.0064`** on `PneumoniaMNIST` (`0.9790 → 0.9854`).
@@ -148,8 +158,8 @@ Our 12/12 controlled ablation (`ConvNeXt-300K Scratch` vs. `ConvNeXt-MedFound-25
 
 ## 7. Clinical Reliability, Scale Continuity, and Mechanistic Verification
 
-![Clinical Few-Shot & Hospital OOD Robustness](../assets/figures/fig3_clinical_fewshot_ood.png)
-*Figure 3: (A) Low-data adaptation efficiency at `1%`, `5%`, and `10%` labeled subsets across `DermaMNIST` + `PathMNIST`. (B) 6-modality hospital scanner/stain OOD robustness (`Clean`, `Gamma Shift`, `Stain Shift`, `Optical Blur`, `Sensor Noise`) and clean 15-bin ECE calibration.*
+![Clinical Few-Shot & Hospital OOD Robustness](../assets/figures/fig6_clinical_fewshot_ood.png)
+*Figure 6: (A) Low-data adaptation efficiency at `1%`, `5%`, and `10%` labeled subsets across `DermaMNIST` + `PathMNIST`. (B) 6-modality hospital scanner/stain OOD robustness (`Clean`, `Gamma Shift`, `Stain Shift`, `Optical Blur`, `Sensor Noise`) and clean 15-bin ECE calibration.*
 
 ### 7.1 Low-Data Adaptation Efficiency (`1%`, `5%`, `10%` Labels)
 
@@ -181,8 +191,8 @@ Evaluating frozen foundation models across 6 clinical modalities (`Blood`, `Derm
 
 ### 7.3 Zero-Shot Multigrid Scale Invariance (`28² → 288²`) & Empirical Banach Contraction
 
-![Zero-Shot Multiresolution & Empirical Banach Contraction](../assets/figures/fig4_multires_banach_ttc.png)
-*Figure 4: (A) Zero-shot official test AUC across 5 spatial resolutions (`28²`, `64²`, `128²`, `224²`, and unseen extrapolated `288²`) using a single frozen checkpoint with zero retraining. (B) Empirical Banach contraction step residual $\delta_k = \|f_k - f_{k-1}\|_2 / \|f_1\|_2$ vs. Stage-4 recurrent depth $K = 1 \dots 8$ on `Zenith v5.5`.*
+![Zero-Shot Multiresolution & Empirical Banach Contraction](../assets/figures/fig7_multires_banach_ttc.png)
+*Figure 7: (A) Zero-shot official test AUC across 5 spatial resolutions (`28²`, `64²`, `128²`, `224²`, and unseen extrapolated `288²`) using a single frozen checkpoint with zero retraining. (B) Empirical Banach contraction step residual $\delta_k = \|f_k - f_{k-1}\|_2 / \|f_1\|_2$ vs. Stage-4 recurrent depth $K = 1 \dots 8$ on `Zenith v5.5`.*
 
 | Frozen Model (Zero Retraining) | `28×28` | `64×64` | `128×128` | `224×224` | `288×288` *(Unseen!)* |
 |---|---:|---:|---:|---:|---:|
@@ -206,8 +216,8 @@ Combining one `Zenith v5 (297K)` model with one `ConvNeXt-MedFound (251K)` model
 
 ## 8. Zero-GPU Edge Deployment (ONNX FP32 & INT8 CPU Benchmark)
 
-![Zero-GPU Local Intel CPU Benchmark & Deployment Footprint](../assets/figures/fig5_edge_cpu_deployment.png)
-*Figure 5: Real local Intel CPU (12 logical cores, Windows 11, zero GPU) `224×224` inference speed (A) and log-scale deployment footprint compression across models (B).*
+![Zero-GPU Local Intel CPU Benchmark & Deployment Footprint](../assets/figures/fig8_edge_cpu_deployment.png)
+*Figure 8: Real local Intel CPU (12 logical cores, Windows 11, zero GPU) `224×224` inference speed (A) and log-scale deployment footprint compression across models (B).*
 
 Using `benchmarks/medmnist_2d/frontier_multigrid/export_edge_onnx.py` (with `_StaticD4EvalOp` orbit folding, `onnx 1.23.2`, `onnxruntime 1.32.0`) on the trained `Zenith-MedFound v5` (`297,327` params, 15 effective eval layers, `BloodMNIST 224×224`):
 
@@ -270,6 +280,6 @@ python benchmarks/medmnist_2d/frontier_multigrid/superpaper_suite.py --tasks all
 # 6. Zero-GPU Edge ONNX FP32 + INT8 Export & CPU Benchmark
 python benchmarks/medmnist_2d/frontier_multigrid/export_edge_onnx.py
 
-# 7. Regenerate all 5 publication figures (300 DPI) from verified JSON results
+# 7. Regenerate all 8 publication figures (vector PDF + 300-DPI PNG) from verified JSON results
 python scripts/generate_paper_figures.py
 ```

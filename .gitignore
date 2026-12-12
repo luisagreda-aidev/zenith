@@ -1,0 +1,60 @@
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Packaging & builds
+build/
+dist/
+*.egg-info/
+
+# Lean 4 build artifacts
+formal_lean/.lake/
+
+# Experiment outputs, logs, datasets & large binary weights
+logs/
+*.log
+execution_reports/
+experiments/
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.onnx.gz
+*.npz
+*.h5
+*.png
+!assets/figures/*.png
+test_*_registry/
+test_registry/
+test_logs/
+test_report.json
+test_model_export.pt
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+.env
+
+# Local multi-agent harnesses & persistent research memory (never committed)
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+CLAUDE.local.md
+GEMINI.local.md
+.agent_memory/
+.claude/
+.agents/
+.cursorrules
+.windsurfrules

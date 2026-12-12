@@ -76,7 +76,7 @@ python3 benchmarks/medmnist_2d/sota_benchmark.py \
 
 **Duración**: ~2-3 horas  
 **Target**: AUC >0.990, ACC >91%  
-**Status**: ✅ YA LOGRADO (AUC: 0.9937)
+**Status**: ⏳ Pendiente de re-evaluación imparcial en el split `test` (`results.json` con `test_auc`)
 
 **Auto-commit**:
 ```bash
@@ -370,8 +370,8 @@ echo "========================================="
 
 **Uso**:
 ```bash
-chmod +x benchmarks/medmnist_2d/run_all_with_autocommit.sh
-./benchmarks/medmnist_2d/run_all_with_autocommit.sh
+chmod +x benchmarks/medmnist_2d/run_all_benchmarks.sh
+./benchmarks/medmnist_2d/run_all_benchmarks.sh
 ```
 
 ---

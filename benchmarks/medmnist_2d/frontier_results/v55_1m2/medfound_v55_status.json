@@ -1,0 +1,279 @@
+{
+  "phase": "phase1_done",
+  "stage": "Complete (28->64->128->224)",
+  "resolution": 224,
+  "step": 9600,
+  "stage_steps": 9600,
+  "global_step": 9600,
+  "total_steps": 9600,
+  "progress_pct": 100.0,
+  "ema_loss": 0.7645,
+  "backbone_params": 1231007,
+  "specialist_max_params": 1234045,
+  "compression_vs_medvitv2l": 132.0,
+  "total_train_images": 518175,
+  "best_mean_val_auc": 0.9279,
+  "loss_curve": [
+    1.548,
+    1.3825,
+    1.251,
+    1.1846,
+    1.0549,
+    1.0909,
+    1.2879,
+    1.1768,
+    1.1433,
+    1.1227,
+    1.0501,
+    1.063,
+    1.0036,
+    0.9301,
+    0.9878,
+    1.0078,
+    1.0647,
+    1.1649,
+    1.0123,
+    1.0148,
+    0.9123,
+    0.9963,
+    0.9649,
+    0.8138,
+    0.9272,
+    0.8572,
+    0.9438,
+    0.8556,
+    0.9094,
+    0.9187,
+    0.9145,
+    0.9246,
+    0.9983,
+    0.9626,
+    0.9934,
+    0.9408,
+    0.9199,
+    0.9063,
+    0.9154,
+    0.8623,
+    0.9326,
+    0.8751,
+    0.9553,
+    0.8966,
+    0.8512,
+    0.8938,
+    0.7813,
+    0.8875,
+    0.8693,
+    0.8323,
+    0.8843,
+    0.9073,
+    0.9129,
+    0.8685,
+    0.7878,
+    0.8164,
+    0.8235,
+    0.7715,
+    0.8357,
+    0.8696,
+    0.8559,
+    0.7766,
+    0.8869,
+    0.7645
+  ],
+  "val_history": [
+    {
+      "stage": "Grid-28",
+      "resolution": 28,
+      "global_step": 900,
+      "mean_val_auc": 0.8691,
+      "per_dataset": {
+        "breastmnist": 0.7586,
+        "retinamnist": 0.7101,
+        "pneumoniamnist": 0.9843,
+        "dermamnist": 0.8418,
+        "bloodmnist": 0.9675,
+        "organcmnist": 0.9947,
+        "organsmnist": 0.9785,
+        "organamnist": 0.9973,
+        "pathmnist": 0.9321,
+        "octmnist": 0.8311,
+        "chestmnist": 0.6214,
+        "tissuemnist": 0.8124
+      }
+    },
+    {
+      "stage": "Grid-64",
+      "resolution": 64,
+      "global_step": 2400,
+      "mean_val_auc": 0.903,
+      "per_dataset": {
+        "breastmnist": 0.8074,
+        "retinamnist": 0.7464,
+        "pneumoniamnist": 0.9886,
+        "dermamnist": 0.8949,
+        "bloodmnist": 0.9898,
+        "organcmnist": 0.9995,
+        "organsmnist": 0.9907,
+        "organamnist": 0.9994,
+        "pathmnist": 0.9794,
+        "octmnist": 0.9434,
+        "chestmnist": 0.6541,
+        "tissuemnist": 0.8425
+      }
+    },
+    {
+      "stage": "Grid-128",
+      "resolution": 128,
+      "global_step": 4800,
+      "mean_val_auc": 0.9154,
+      "per_dataset": {
+        "breastmnist": 0.8041,
+        "retinamnist": 0.7668,
+        "pneumoniamnist": 0.9921,
+        "dermamnist": 0.9155,
+        "bloodmnist": 0.9986,
+        "organcmnist": 0.9998,
+        "organsmnist": 0.9928,
+        "organamnist": 0.9999,
+        "pathmnist": 0.9937,
+        "octmnist": 0.9731,
+        "chestmnist": 0.6814,
+        "tissuemnist": 0.8669
+      }
+    },
+    {
+      "stage": "Grid-224",
+      "resolution": 224,
+      "global_step": 6400,
+      "mean_val_auc": 0.9204,
+      "per_dataset": {
+        "breastmnist": 0.8505,
+        "retinamnist": 0.7802,
+        "pneumoniamnist": 0.9894,
+        "dermamnist": 0.9147,
+        "bloodmnist": 0.9989,
+        "organcmnist": 0.9998,
+        "organsmnist": 0.9926,
+        "organamnist": 0.9999,
+        "pathmnist": 0.9966,
+        "octmnist": 0.986,
+        "chestmnist": 0.6683,
+        "tissuemnist": 0.8681
+      }
+    },
+    {
+      "stage": "Grid-224",
+      "resolution": 224,
+      "global_step": 8000,
+      "mean_val_auc": 0.9266,
+      "per_dataset": {
+        "breastmnist": 0.8755,
+        "retinamnist": 0.782,
+        "pneumoniamnist": 0.9898,
+        "dermamnist": 0.9269,
+        "bloodmnist": 0.9995,
+        "organcmnist": 0.9998,
+        "organsmnist": 0.9928,
+        "organamnist": 1.0,
+        "pathmnist": 0.9979,
+        "octmnist": 0.9888,
+        "chestmnist": 0.6846,
+        "tissuemnist": 0.8814
+      }
+    },
+    {
+      "stage": "Grid-224",
+      "resolution": 224,
+      "global_step": 9600,
+      "mean_val_auc": 0.9279,
+      "per_dataset": {
+        "breastmnist": 0.8814,
+        "retinamnist": 0.7785,
+        "pneumoniamnist": 0.9916,
+        "dermamnist": 0.9289,
+        "bloodmnist": 0.9996,
+        "organcmnist": 0.9998,
+        "organsmnist": 0.9935,
+        "organamnist": 1.0,
+        "pathmnist": 0.9983,
+        "octmnist": 0.9898,
+        "chestmnist": 0.6866,
+        "tissuemnist": 0.8864
+      }
+    }
+  ],
+  "benchmarks_ref": {
+    "pathmnist": {
+      "r50_224_auc": 0.989,
+      "off_best_auc": 0.99,
+      "sota_auc": 0.999,
+      "sota_acc": 96.4
+    },
+    "chestmnist": {
+      "r50_224_auc": 0.773,
+      "off_best_auc": 0.778,
+      "sota_auc": 0.823,
+      "sota_acc": 94.8
+    },
+    "dermamnist": {
+      "r50_224_auc": 0.912,
+      "off_best_auc": 0.92,
+      "sota_auc": 0.95,
+      "sota_acc": 82.9
+    },
+    "octmnist": {
+      "r50_224_auc": 0.958,
+      "off_best_auc": 0.963,
+      "sota_auc": 0.996,
+      "sota_acc": 91.5
+    },
+    "pneumoniamnist": {
+      "r50_224_auc": 0.962,
+      "off_best_auc": 0.991,
+      "sota_auc": 0.997,
+      "sota_acc": 97.1
+    },
+    "retinamnist": {
+      "r50_224_auc": 0.716,
+      "off_best_auc": 0.75,
+      "sota_auc": 0.785,
+      "sota_acc": 59.8
+    },
+    "breastmnist": {
+      "r50_224_auc": 0.866,
+      "off_best_auc": 0.919,
+      "sota_auc": 0.953,
+      "sota_acc": 91.7
+    },
+    "bloodmnist": {
+      "r50_224_auc": 0.997,
+      "off_best_auc": 0.998,
+      "sota_auc": 0.999,
+      "sota_acc": 98.5
+    },
+    "tissuemnist": {
+      "r50_224_auc": 0.932,
+      "off_best_auc": 0.941,
+      "sota_auc": 0.943,
+      "sota_acc": 74.9
+    },
+    "organamnist": {
+      "r50_224_auc": 0.998,
+      "off_best_auc": 0.998,
+      "sota_auc": 0.999,
+      "sota_acc": 96.2
+    },
+    "organcmnist": {
+      "r50_224_auc": 0.994,
+      "off_best_auc": 0.994,
+      "sota_auc": 0.999,
+      "sota_acc": 95.3
+    },
+    "organsmnist": {
+      "r50_224_auc": 0.975,
+      "off_best_auc": 0.975,
+      "sota_auc": 0.987,
+      "sota_acc": 86.2
+    }
+  },
+  "updated_at": "01:09:47"
+}

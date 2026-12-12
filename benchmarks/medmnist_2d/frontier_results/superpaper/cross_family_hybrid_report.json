@@ -1,0 +1,38 @@
+{
+  "experiment": "cross_family_hybrid_548k",
+  "datasets": {
+    "breastmnist": {
+      "total_params": 548000,
+      "compression_vs_medvitv2l": 297.3,
+      "zenith_v5_test_auc": 0.8868,
+      "convnext_mf_test_auc": 0.9173,
+      "hybrid_50_50_test_auc": 0.9194,
+      "hybrid_50_50_test_acc": 86.54,
+      "val_selected_alpha_zenith": 0.5,
+      "hybrid_val_alpha_test_auc": 0.9194,
+      "sota_medvitv2l_auc": 0.953
+    },
+    "retinamnist": {
+      "total_params": 548000,
+      "compression_vs_medvitv2l": 297.3,
+      "zenith_v5_test_auc": 0.7652,
+      "convnext_mf_test_auc": 0.7637,
+      "hybrid_50_50_test_auc": 0.7716,
+      "hybrid_50_50_test_acc": 55.75,
+      "val_selected_alpha_zenith": 0.5,
+      "hybrid_val_alpha_test_auc": 0.7716,
+      "sota_medvitv2l_auc": 0.785
+    },
+    "pneumoniamnist": {
+      "total_params": 548000,
+      "compression_vs_medvitv2l": 297.3,
+      "zenith_v5_test_auc": 0.9822,
+      "convnext_mf_test_auc": 0.9842,
+      "hybrid_50_50_test_auc": 0.9847,
+      "hybrid_50_50_test_acc": 93.91,
+      "val_selected_alpha_zenith": 0.5,
+      "hybrid_val_alpha_test_auc": 0.9847,
+      "sota_medvitv2l_auc": 0.997
+    }
+  }
+}

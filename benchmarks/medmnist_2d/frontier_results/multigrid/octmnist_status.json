@@ -1,0 +1,26 @@
+{
+  "dataset": "octmnist",
+  "phase": "finetune:zenith_v5_multigrid(s42)",
+  "resolution": 224,
+  "epoch": 16,
+  "total_epochs": 24,
+  "params": 296907,
+  "compression_vs_medvitv2l": 548.7,
+  "val_auc": 0.9937,
+  "best_val_auc": 0.9937,
+  "val_curve": [
+    0.9866,
+    0.9895,
+    0.9907,
+    0.9918,
+    0.9929,
+    0.9934,
+    0.9934,
+    0.9937
+  ],
+  "r50_224_auc": 0.958,
+  "off_best_auc": 0.963,
+  "sota_auc": 0.996,
+  "sota_acc": 91.5,
+  "updated_at": "04:43:42"
+}

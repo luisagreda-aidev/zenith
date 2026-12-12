@@ -3,618 +3,539 @@
 ====================
 Sistema integrado para descubrimiento automático de neuronas.
 
-Workflow completo:
-1. Generar candidatos (Genetic + NAS)
-2. Evaluar con Benchmark Suite
-3. Registrar en Neuron Registry
-4. Integrar mejores al sistema principal
-
-Author: Luis Agreda
+Correcciones aplicadas:
+- Fallback automático de device ('cuda' -> 'cpu' cuando no hay GPU)
+- integrate_to_core() compila código PyTorch ejecutable real (sin placeholder identity)
+- discover_hybrid() inyecta el candidato genético dentro del search space de NAS
+- plot_experiment_history() usa backend headless cuando guarda a disco y cierra figuras
 """
 
-import torch
-import torch.nn as nn
-from typing import Dict, List, Optional, Tuple
-import os
+import ast
+import copy
 import json
+import os
+import re
 from datetime import datetime
+from typing import Dict, List, Optional
 
-from .generators.genetic_generator import GeneticNeuronGenerator, CompiledNeuron
-from .generators.nas_generator import NASGenerator
+import torch
+
 from .evaluators.benchmark_suite import BenchmarkSuite
+from .generators.genetic_generator import CompiledNeuron, GeneticNeuronGenerator
+from .generators.nas_generator import NASGenerator
 from .registry.neuron_registry import NeuronRegistry
 
 
+def _sanitize_class_name(name: str) -> str:
+    cleaned = re.sub(r"[^A-Za-z0-9_]+", "_", name).strip("_")
+    if not cleaned:
+        cleaned = "DiscoveredNeuron"
+    if cleaned[0].isdigit():
+        cleaned = f"Neuron_{cleaned}"
+    return cleaned
+
+
+def _nas_op_to_python_expr(op_name: str, var_name: str = "x_norm") -> str:
+    mapping = {
+        "identity": var_name,
+        "tanh": f"torch.tanh({var_name})",
+        "sigmoid": f"torch.sigmoid({var_name})",
+        "sine": f"torch.sin({var_name})",
+        "charbonnier": f"torch.sqrt({var_name} ** 2 + 1e-6)",
+        "prelu": f"F.leaky_relu({var_name}, negative_slope=0.25)",
+        "swish": f"F.silu({var_name})",
+        "silu": f"F.silu({var_name})",
+        "mish": f"F.mish({var_name})",
+        "gaussian": f"torch.exp(-({var_name} ** 2))",
+        "polynomial": f"torch.tanh({var_name}) + 0.1 * (torch.tanh({var_name}) ** 3)",
+        "adaptive_mix": f"(F.silu({var_name}) + torch.sin({var_name}) + torch.sqrt({var_name} ** 2 + 1e-4)) / 3.0",
+        "gelu": f"F.gelu({var_name})",
+        "hardswish": f"F.hardswish({var_name})",
+        "elu": f"F.elu({var_name})",
+        "relu": f"F.relu({var_name})",
+    }
+    return mapping.get(op_name.lower(), f"F.silu({var_name})")
+
+
 class NeuronLaboratory:
-    """
-    Laboratorio completo para investigación de neuronas.
-    
-    Funcionalidades:
-    - Generación automática (Genetic + NAS)
-    - Evaluación estandarizada
-    - Registro y tracking
-    - Integración al sistema
-    - Visualización y análisis
-    """
-    
+    """Laboratorio completo para investigación, evaluación e integración de neuronas."""
+
     def __init__(
         self,
         registry_dir: str = "experiments/neuron_registry",
-        device: str = 'cuda',
-        verbose: bool = True
+        device: str = "cuda",
+        verbose: bool = True,
     ):
         self.registry_dir = registry_dir
-        self.device = device
+        self.device = str(
+            torch.device(device if (device == "cpu" or torch.cuda.is_available()) else "cpu")
+        )
         self.verbose = verbose
-        
-        # Componentes
+
         self.registry = NeuronRegistry(registry_dir)
-        self.benchmark_suite = BenchmarkSuite(device)
-        
-        # Generadores (se inicializan bajo demanda)
-        self.genetic_generator = None
-        self.nas_generator = None
-        
-        # Historial de experimentos
-        self.experiment_history = []
-        
+        self.benchmark_suite = BenchmarkSuite(self.device)
+
+        self.genetic_generator: Optional[GeneticNeuronGenerator] = None
+        self.nas_generator: Optional[NASGenerator] = None
+        self.experiment_history: List[Dict] = []
+
         if verbose:
             print("\n" + "=" * 80)
             print("🧬 ZENITH NEURON LABORATORY")
             print("=" * 80)
-            print(f"   Registry: {registry_dir}")
-            print(f"   Device: {device}")
+            print(f"   Registry:           {registry_dir}")
+            print(f"   Device:             {self.device}")
             print(f"   Registered Neurons: {len(self.registry.index)}")
             print("=" * 80 + "\n")
-    
+
     # ========================================================================
     # DISCOVERY WORKFLOWS
     # ========================================================================
-    
+
     def discover_genetic(
         self,
         population_size: int = 50,
         generations: int = 20,
         max_depth: int = 4,
-        auto_register: bool = True
+        num_channels: int = 16,
+        auto_register: bool = True,
+        record_history: bool = True,
     ) -> Dict:
-        """
-        Descubre nuevas neuronas usando algoritmos genéticos.
-        
-        Args:
-            population_size: Tamaño de la población
-            generations: Número de generaciones
-            max_depth: Profundidad máxima del árbol
-            auto_register: Registrar automáticamente la mejor neurona
-            
-        Returns:
-            Dict con resultados del experimento
-        """
         if self.verbose:
             print("\n🧬 INICIANDO DESCUBRIMIENTO GENÉTICO")
             print("=" * 60)
-        
-        # Inicializar generador
+
         self.genetic_generator = GeneticNeuronGenerator(
             population_size=population_size,
             max_depth=max_depth,
-            device=self.device
+            device=self.device,
         )
-        
-        # Evolucionar
-        self.genetic_generator.evolve(
-            generations=generations,
-            verbose=self.verbose
-        )
-        
-        # Obtener mejor neurona
-        best_neuron = self.genetic_generator.get_best_neuron()
+        self.genetic_generator.evolve(generations=generations, verbose=self.verbose)
+
+        best_neuron = self.genetic_generator.get_best_neuron(num_channels=num_channels)
         best_genome = self.genetic_generator.best_genome
-        
+
         if self.verbose:
-            print(f"\n✅ Evolución completa")
+            print("\n✅ Evolución completa")
             print(f"   Mejor fórmula: {best_genome.to_string()}")
-            print(f"   Fitness: {best_genome.fitness:.4f}")
-        
-        # Evaluar con benchmark suite
-        if self.verbose:
-            print(f"\n🧪 Evaluando con Benchmark Suite...")
-        
-        benchmark_results = self.benchmark_suite.run_all(
-            best_neuron,
-            verbose=self.verbose
-        )
-        
-        # Registrar
+            print(f"   Fitness:       {best_genome.fitness:.4f}")
+            print("\n🧪 Evaluando con Benchmark Suite...")
+
+        benchmark_results = self.benchmark_suite.run_all(best_neuron, verbose=self.verbose)
+
         neuron_id = None
         if auto_register:
             neuron_id = self.registry.register(
                 name=f"Genetic_{datetime.now().strftime('%Y%m%d_%H%M%S')}",
                 formula=best_genome.to_string(),
-                source='genetic',
+                source="genetic",
                 metrics=benchmark_results,
                 neuron_module=best_neuron,
                 metadata={
-                    'population_size': population_size,
-                    'generations': generations,
-                    'max_depth': max_depth,
-                    'complexity': best_genome.complexity()
-                }
+                    "population_size": population_size,
+                    "generations": generations,
+                    "max_depth": max_depth,
+                    "complexity": best_genome.complexity(),
+                    "python_expr": best_genome.to_python_expr("x_norm"),
+                },
             )
-        
-        # Guardar experimento
+
         experiment = {
-            'type': 'genetic',
-            'timestamp': datetime.now().isoformat(),
-            'neuron_id': neuron_id,
-            'formula': best_genome.to_string(),
-            'fitness': best_genome.fitness,
-            'benchmark_results': benchmark_results,
-            'parameters': {
-                'population_size': population_size,
-                'generations': generations,
-                'max_depth': max_depth
-            }
+            "type": "genetic",
+            "timestamp": datetime.now().isoformat(),
+            "neuron_id": neuron_id,
+            "formula": best_genome.to_string(),
+            "python_expr": best_genome.to_python_expr("x_norm"),
+            "fitness": float(best_genome.fitness),
+            "benchmark_results": benchmark_results,
+            "parameters": {
+                "population_size": population_size,
+                "generations": generations,
+                "max_depth": max_depth,
+                "num_channels": num_channels,
+            },
         }
-        self.experiment_history.append(experiment)
-        
+        if record_history:
+            self.experiment_history.append(experiment)
         return experiment
-    
+
     def discover_nas(
         self,
         train_loader,
         val_loader,
-        strategy: str = 'darts',
+        strategy: str = "darts",
         epochs: int = 20,
         num_channels: int = 16,
-        auto_register: bool = True
+        extra_ops: Optional[List] = None,
+        auto_register: bool = True,
+        record_history: bool = True,
     ) -> Dict:
-        """
-        Descubre nuevas neuronas usando Neural Architecture Search.
-        
-        Args:
-            train_loader: DataLoader de entrenamiento
-            val_loader: DataLoader de validación
-            strategy: Estrategia NAS ('darts', 'enas', 'random')
-            epochs: Épocas de búsqueda
-            num_channels: Número de canales
-            auto_register: Registrar automáticamente
-            
-        Returns:
-            Dict con resultados del experimento
-        """
         if self.verbose:
             print(f"\n🔬 INICIANDO NAS ({strategy.upper()})")
             print("=" * 60)
-        
-        # Inicializar generador
+
         self.nas_generator = NASGenerator(
             num_channels=num_channels,
             strategy=strategy,
-            device=self.device
+            device=self.device,
+            extra_ops=extra_ops,
         )
-        
-        # Búsqueda
         best_architecture = self.nas_generator.search(
             train_loader=train_loader,
             val_loader=val_loader,
             epochs=epochs,
-            verbose=self.verbose
+            verbose=self.verbose,
         )
-        
-        # Obtener mejor operación
-        best_op = self.nas_generator.get_best_operation()
-        
+        best_op = self.nas_generator.get_best_operation(num_channels=num_channels)
+
         if self.verbose:
-            print(f"\n✅ Búsqueda completa")
+            print("\n✅ Búsqueda completa")
             print(f"   Mejor arquitectura: {best_architecture}")
-        
-        # Evaluar con benchmark suite
-        if self.verbose:
-            print(f"\n🧪 Evaluando con Benchmark Suite...")
-        
-        benchmark_results = self.benchmark_suite.run_all(
-            best_op,
-            verbose=self.verbose
+            print("\n🧪 Evaluando con Benchmark Suite...")
+
+        benchmark_results = self.benchmark_suite.run_all(best_op, verbose=self.verbose)
+
+        op_name = best_op.name if hasattr(best_op, "name") else type(best_op).__name__
+        python_expr = (
+            best_op.genome.to_python_expr("x_norm")
+            if hasattr(best_op, "genome")
+            else _nas_op_to_python_expr(op_name, "x_norm")
         )
-        
-        # Registrar
+
         neuron_id = None
         if auto_register:
             neuron_id = self.registry.register(
                 name=f"NAS_{strategy}_{datetime.now().strftime('%Y%m%d_%H%M%S')}",
                 formula=str(best_architecture),
-                source='nas',
+                source="nas",
                 metrics=benchmark_results,
                 neuron_module=best_op,
                 metadata={
-                    'strategy': strategy,
-                    'epochs': epochs,
-                    'num_channels': num_channels
-                }
+                    "strategy": strategy,
+                    "epochs": epochs,
+                    "num_channels": num_channels,
+                    "operation_name": op_name,
+                    "python_expr": python_expr,
+                },
             )
-        
-        # Guardar experimento
+
         experiment = {
-            'type': 'nas',
-            'strategy': strategy,
-            'timestamp': datetime.now().isoformat(),
-            'neuron_id': neuron_id,
-            'architecture': best_architecture,
-            'benchmark_results': benchmark_results,
-            'parameters': {
-                'strategy': strategy,
-                'epochs': epochs,
-                'num_channels': num_channels
-            }
+            "type": "nas",
+            "strategy": strategy,
+            "timestamp": datetime.now().isoformat(),
+            "neuron_id": neuron_id,
+            "architecture": best_architecture,
+            "python_expr": python_expr,
+            "benchmark_results": benchmark_results,
+            "parameters": {
+                "strategy": strategy,
+                "epochs": epochs,
+                "num_channels": num_channels,
+            },
         }
-        self.experiment_history.append(experiment)
-        
+        if record_history:
+            self.experiment_history.append(experiment)
         return experiment
-    
+
     def discover_hybrid(
         self,
         train_loader,
         val_loader,
         genetic_generations: int = 10,
         nas_epochs: int = 10,
-        auto_register: bool = True
+        population_size: int = 20,
+        max_depth: int = 4,
+        nas_strategy: str = "darts",
+        num_channels: int = 16,
+        auto_register: bool = True,
     ) -> Dict:
         """
-        Descubrimiento híbrido: Genetic + NAS.
-        
-        Workflow:
-        1. Fase 1: Genetic para exploración amplia
-        2. Fase 2: NAS para refinamiento
-        3. Combinar mejores de ambos
-        
-        Args:
-            train_loader: DataLoader de entrenamiento
-            val_loader: DataLoader de validación
-            genetic_generations: Generaciones genéticas
-            nas_epochs: Épocas NAS
-            auto_register: Registrar automáticamente
-            
-        Returns:
-            Dict con resultados del experimento
+        Descubrimiento híbrido real:
+        1. Fase 1: Evolución genética descubre una nueva fórmula candidata.
+        2. Fase 2: Se inyecta esa neurona genética dentro del espacio de búsqueda NAS
+           para competir y refinarse directamente frente al resto de operaciones.
         """
         if self.verbose:
-            print("\n🔬 INICIANDO DESCUBRIMIENTO HÍBRIDO (Genetic + NAS)")
+            print("\n🔬 INICIANDO DESCUBRIMIENTO HÍBRIDO (Genetic -> NAS)")
             print("=" * 60)
-        
-        # Fase 1: Genetic
-        if self.verbose:
-            print("\n📍 FASE 1: Exploración Genética")
-        
+
         genetic_result = self.discover_genetic(
+            population_size=population_size,
             generations=genetic_generations,
-            auto_register=False
+            max_depth=max_depth,
+            num_channels=num_channels,
+            auto_register=False,
+            record_history=False,
         )
-        
-        # Fase 2: NAS
-        if self.verbose:
-            print("\n📍 FASE 2: Refinamiento NAS")
-        
+
+        best_genome = copy.deepcopy(self.genetic_generator.best_genome)
+        extra_ops = [lambda g=best_genome, c=num_channels: CompiledNeuron(g, num_channels=c)]
+
         nas_result = self.discover_nas(
             train_loader=train_loader,
             val_loader=val_loader,
-            strategy='darts',
+            strategy=nas_strategy,
             epochs=nas_epochs,
-            auto_register=False
+            num_channels=num_channels,
+            extra_ops=extra_ops,
+            auto_register=False,
+            record_history=False,
         )
-        
-        # Comparar resultados
-        genetic_score = genetic_result['benchmark_results']['aggregate_score']
-        nas_score = nas_result['benchmark_results']['aggregate_score']
-        
-        if self.verbose:
-            print("\n" + "=" * 60)
-            print("📊 COMPARACIÓN DE RESULTADOS")
-            print("=" * 60)
-            print(f"   Genetic Score: {genetic_score:.2f}/100")
-            print(f"   NAS Score:     {nas_score:.2f}/100")
-        
-        # Seleccionar mejor
+
+        genetic_score = float(genetic_result["benchmark_results"]["aggregate_score"])
+        nas_score = float(nas_result["benchmark_results"]["aggregate_score"])
+
         if genetic_score > nas_score:
-            winner = 'genetic'
-            best_result = genetic_result
-            if self.verbose:
-                print(f"\n🏆 GANADOR: Genetic (Δ = +{genetic_score - nas_score:.2f})")
+            winner = "genetic"
+            best_result = copy.deepcopy(genetic_result)
         else:
-            winner = 'nas'
-            best_result = nas_result
-            if self.verbose:
-                print(f"\n🏆 GANADOR: NAS (Δ = +{nas_score - genetic_score:.2f})")
-        
-        # Registrar ganador
+            winner = "nas"
+            best_result = copy.deepcopy(nas_result)
+
         if auto_register:
-            if winner == 'genetic':
-                best_neuron = self.genetic_generator.get_best_neuron()
-                formula = self.genetic_generator.best_genome.to_string()
+            if winner == "genetic":
+                best_neuron = self.genetic_generator.get_best_neuron(num_channels=num_channels)
+                formula = best_genome.to_string()
+                py_expr = best_genome.to_python_expr("x_norm")
             else:
-                best_neuron = self.nas_generator.get_best_operation()
+                best_neuron = self.nas_generator.get_best_operation(num_channels=num_channels)
                 formula = str(self.nas_generator.best_architecture)
-            
+                py_expr = nas_result["python_expr"]
+
             neuron_id = self.registry.register(
                 name=f"Hybrid_{winner}_{datetime.now().strftime('%Y%m%d_%H%M%S')}",
                 formula=formula,
-                source='hybrid',
-                metrics=best_result['benchmark_results'],
+                source="hybrid",
+                metrics=best_result["benchmark_results"],
                 neuron_module=best_neuron,
                 metadata={
-                    'winner': winner,
-                    'genetic_score': genetic_score,
-                    'nas_score': nas_score
-                }
+                    "winner": winner,
+                    "genetic_score": genetic_score,
+                    "nas_score": nas_score,
+                    "python_expr": py_expr,
+                },
             )
-            best_result['neuron_id'] = neuron_id
-        
-        # Guardar experimento
+            best_result["neuron_id"] = neuron_id
+
         experiment = {
-            'type': 'hybrid',
-            'timestamp': datetime.now().isoformat(),
-            'winner': winner,
-            'genetic_result': genetic_result,
-            'nas_result': nas_result,
-            'best_result': best_result
+            "type": "hybrid",
+            "timestamp": datetime.now().isoformat(),
+            "winner": winner,
+            "genetic_result": genetic_result,
+            "nas_result": nas_result,
+            "best_result": best_result,
         }
         self.experiment_history.append(experiment)
-        
         return experiment
-    
+
     # ========================================================================
     # ANALYSIS & VISUALIZATION
     # ========================================================================
-    
+
     def analyze_neuron(self, neuron_id: str) -> Dict:
-        """
-        Análisis profundo de una neurona específica.
-        
-        Args:
-            neuron_id: ID de la neurona
-            
-        Returns:
-            Dict con análisis completo
-        """
         entry = self.registry.get(neuron_id)
         if entry is None:
             raise ValueError(f"Neurona no encontrada: {neuron_id}")
-        
-        analysis = {
-            'neuron_id': neuron_id,
-            'name': entry.name,
-            'formula': entry.formula,
-            'source': entry.source,
-            'metrics': entry.metrics,
-            'metadata': entry.metadata,
-            'timestamp': entry.timestamp,
-            'version': entry.version
-        }
-        
-        # Análisis de métricas
-        metrics = entry.metrics
-        analysis['strengths'] = []
-        analysis['weaknesses'] = []
-        
-        for metric_name, metric_data in metrics.items():
-            if metric_name == 'aggregate_score':
+
+        strengths = []
+        weaknesses = []
+        for metric_name, metric_data in entry.metrics.items():
+            if metric_name == "aggregate_score":
                 continue
-            
-            if isinstance(metric_data, dict) and 'score' in metric_data:
-                score = metric_data['score']
-                if score > 80:
-                    analysis['strengths'].append(metric_name)
-                elif score < 50:
-                    analysis['weaknesses'].append(metric_name)
-        
-        return analysis
-    
+            if isinstance(metric_data, dict) and "score" in metric_data:
+                score = float(metric_data["score"])
+                if score > 80.0:
+                    strengths.append(metric_name)
+                elif score < 50.0:
+                    weaknesses.append(metric_name)
+
+        return {
+            "neuron_id": neuron_id,
+            "name": entry.name,
+            "formula": entry.formula,
+            "source": entry.source,
+            "metrics": entry.metrics,
+            "metadata": entry.metadata,
+            "timestamp": entry.timestamp,
+            "version": entry.version,
+            "strengths": strengths,
+            "weaknesses": weaknesses,
+        }
+
     def compare_neurons(self, neuron_ids: List[str]) -> Dict:
-        """
-        Compara múltiples neuronas.
-        
-        Args:
-            neuron_ids: Lista de IDs
-            
-        Returns:
-            Dict con comparación
-        """
         return self.registry.compare(neuron_ids)
-    
+
     def get_leaderboard(self, n: int = 10):
-        """Muestra el leaderboard"""
         self.registry.print_leaderboard(n)
-    
+
     def plot_experiment_history(self, save_path: Optional[str] = None):
-        """
-        Visualiza historial de experimentos.
-        
-        Args:
-            save_path: Path para guardar la figura (opcional)
-        """
         try:
+            import matplotlib
+
+            if save_path:
+                matplotlib.use("Agg")
             import matplotlib.pyplot as plt
-            
+
             if not self.experiment_history:
                 print("⚠️ No hay experimentos en el historial")
                 return
-            
-            # Extraer datos
-            timestamps = []
+
             scores = []
             types = []
-            
             for exp in self.experiment_history:
-                timestamps.append(exp['timestamp'])
-                
-                if 'benchmark_results' in exp:
-                    scores.append(exp['benchmark_results']['aggregate_score'])
-                elif 'best_result' in exp:
-                    scores.append(exp['best_result']['benchmark_results']['aggregate_score'])
+                if "benchmark_results" in exp:
+                    scores.append(float(exp["benchmark_results"]["aggregate_score"]))
+                elif "best_result" in exp:
+                    scores.append(float(exp["best_result"]["benchmark_results"]["aggregate_score"]))
                 else:
-                    scores.append(0)
-                
-                types.append(exp['type'])
-            
-            # Plot
+                    scores.append(0.0)
+                types.append(exp["type"])
+
             fig, ax = plt.subplots(figsize=(12, 6))
-            
-            colors = {'genetic': 'blue', 'nas': 'green', 'hybrid': 'purple'}
-            for exp_type in set(types):
-                indices = [i for i, t in enumerate(types) if t == exp_type]
-                ax.scatter(
-                    [i for i in indices],
-                    [scores[i] for i in indices],
-                    label=exp_type.capitalize(),
-                    color=colors.get(exp_type, 'gray'),
-                    s=100,
-                    alpha=0.7
-                )
-            
-            ax.plot(range(len(scores)), scores, 'k--', alpha=0.3)
-            ax.set_xlabel('Experiment Number')
-            ax.set_ylabel('Aggregate Score')
-            ax.set_title('Neuron Discovery Progress')
-            ax.legend()
-            ax.grid(True, alpha=0.3)
-            
-            if save_path:
-                plt.savefig(save_path, dpi=300, bbox_inches='tight')
-                print(f"✅ Figura guardada: {save_path}")
-            else:
-                plt.show()
-            
+            try:
+                colors = {"genetic": "blue", "nas": "green", "hybrid": "purple"}
+                for exp_type in sorted(set(types)):
+                    indices = [i for i, t in enumerate(types) if t == exp_type]
+                    ax.scatter(
+                        indices,
+                        [scores[i] for i in indices],
+                        label=exp_type.capitalize(),
+                        color=colors.get(exp_type, "gray"),
+                        s=100,
+                        alpha=0.7,
+                    )
+
+                ax.plot(range(len(scores)), scores, "k--", alpha=0.3)
+                ax.set_xlabel("Experiment Number")
+                ax.set_ylabel("Aggregate Score")
+                ax.set_title("Neuron Discovery Progress")
+                ax.legend()
+                ax.grid(True, alpha=0.3)
+
+                if save_path:
+                    plt.savefig(save_path, dpi=300, bbox_inches="tight")
+                    print(f"✅ Figura guardada: {save_path}")
+                else:
+                    plt.show()
+            finally:
+                plt.close(fig)
         except ImportError:
             print("⚠️ matplotlib no disponible")
-    
+
     # ========================================================================
-    # INTEGRATION
+    # INTEGRATION (Real compiled PyTorch code)
     # ========================================================================
-    
+
     def integrate_to_core(self, neuron_id: str, output_path: str):
-        """
-        Integra una neurona al sistema principal.
-        
-        Genera código Python listo para usar en zenith_core/layers/
-        
-        Args:
-            neuron_id: ID de la neurona
-            output_path: Path del archivo de salida
-        """
+        """Compila la neurona descubierta a un módulo PyTorch ejecutable real y válido."""
         entry = self.registry.get(neuron_id)
         if entry is None:
             raise ValueError(f"Neurona no encontrada: {neuron_id}")
-        
-        # Generar código
+
+        class_name = _sanitize_class_name(entry.name)
+        python_expr = entry.metadata.get("python_expr")
+        if not python_expr:
+            op_name = entry.metadata.get("operation_name", "swish")
+            python_expr = _nas_op_to_python_expr(op_name, "x_norm")
+
+        # Validar sintaxis de la expresión antes de escribir
+        ast.parse(python_expr, mode="eval")
+
         code = f'''"""
 {entry.name}
 {'=' * len(entry.name)}
-Neurona descubierta automáticamente por Zenith Laboratory.
+Neurona compilada automáticamente por Zenith Laboratory.
 
 Fórmula: {entry.formula}
-Fuente: {entry.source}
-Score: {entry.metrics.get('aggregate_score', 0):.2f}/100
-Fecha: {entry.timestamp}
-
-Métricas:
-{json.dumps(entry.metrics, indent=2)}
+Fuente:  {entry.source}
+Score:   {entry.metrics.get('aggregate_score', 0):.2f}/100
+Fecha:   {entry.timestamp}
 """
 
+import math
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+from zenith_core.layers.activations import safe_div
 
-class {entry.name.replace(' ', '')}(nn.Module):
-    """
-    {entry.name}
-    
-    Fórmula: {entry.formula}
-    """
-    
-    def __init__(self, num_channels: int = 1):
+
+class {class_name}(nn.Module):
+    """Neurona ejecutable compilada para tensores 2D, 3D, 4D y 5D."""
+
+    def __init__(self, num_channels: int = 16):
         super().__init__()
+        if num_channels <= 0:
+            raise ValueError(f"num_channels must be positive, got {{num_channels}}")
         self.num_channels = num_channels
-        
-        # Parámetros aprendibles
-        self.alpha = nn.Parameter(torch.ones(1))
-        self.beta = nn.Parameter(torch.zeros(1))
-        
-        # Normalización
+        self.alpha = nn.Parameter(torch.ones(num_channels))
+        self.beta = nn.Parameter(torch.zeros(num_channels))
         self.norm = nn.GroupNorm(num_channels, num_channels, affine=True)
-    
+
+    def _normalize(self, x: torch.Tensor) -> torch.Tensor:
+        if x.ndim > 2 and math.prod(x.shape[2:]) > 1:
+            return self.norm(x)
+        if self.num_channels == 1:
+            w = self.norm.weight.reshape(1, 1, *([1] * (x.ndim - 2)))
+            b = self.norm.bias.reshape(1, 1, *([1] * (x.ndim - 2)))
+            return x * w + b
+        if x.ndim == 2:
+            return F.layer_norm(
+                x, (self.num_channels,), weight=self.norm.weight, bias=self.norm.bias
+            )
+        x_flat = x.reshape(x.shape[0], self.num_channels)
+        return F.layer_norm(
+            x_flat, (self.num_channels,), weight=self.norm.weight, bias=self.norm.bias
+        ).reshape(x.shape)
+
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        """
-        Forward pass.
-        
-        Args:
-            x: Input tensor [B, C, *]
-            
-        Returns:
-            Output tensor [B, C, *]
-        """
-        x_norm = self.norm(x)
-        
-        # TODO: Implementar fórmula específica
-        # Fórmula: {entry.formula}
-        # Por ahora, placeholder
-        result = x_norm
-        
-        return result * self.alpha + self.beta
+        x_norm = self._normalize(x)
+        result = {python_expr}
+        shape = [1, self.num_channels] + [1] * (x.ndim - 2)
+        return result * self.alpha.reshape(*shape) + self.beta.reshape(*shape)
 '''
-        
-        # Guardar
-        with open(output_path, 'w') as f:
+        # Validar que el archivo completo es Python sintácticamente válido
+        ast.parse(code)
+
+        parent = os.path.dirname(output_path)
+        if parent:
+            os.makedirs(parent, exist_ok=True)
+        with open(output_path, "w", encoding="utf-8") as f:
             f.write(code)
-        
-        print(f"✅ Neurona integrada: {output_path}")
-        print(f"   Nombre: {entry.name}")
+
+        print(f"✅ Neurona compilada e integrada: {output_path}")
+        print(f"   Clase:   {class_name}")
         print(f"   Fórmula: {entry.formula}")
-        print(f"   Score: {entry.metrics.get('aggregate_score', 0):.2f}/100")
-    
+        print(f"   Score:   {entry.metrics.get('aggregate_score', 0):.2f}/100")
+
     # ========================================================================
     # EXPORT & REPORTING
     # ========================================================================
-    
+
     def export_experiment_report(self, output_path: str):
-        """
-        Exporta reporte completo de experimentos.
-        
-        Args:
-            output_path: Path del archivo JSON
-        """
         report = {
-            'generated': datetime.now().isoformat(),
-            'total_experiments': len(self.experiment_history),
-            'registry_stats': self.registry.stats(),
-            'experiments': self.experiment_history,
-            'leaderboard': self.registry.get_leaderboard()
+            "generated": datetime.now().isoformat(),
+            "total_experiments": len(self.experiment_history),
+            "registry_stats": self.registry.stats(),
+            "experiments": self.experiment_history,
+            "leaderboard": self.registry.get_leaderboard(),
         }
-        
-        with open(output_path, 'w') as f:
+        with open(output_path, "w", encoding="utf-8") as f:
             json.dump(report, f, indent=2)
-        
         print(f"✅ Reporte exportado: {output_path}")
-    
+
     def save_state(self, path: str):
-        """Guarda estado del laboratorio"""
         state = {
-            'registry_dir': self.registry_dir,
-            'experiment_history': self.experiment_history,
-            'timestamp': datetime.now().isoformat()
+            "registry_dir": self.registry_dir,
+            "experiment_history": self.experiment_history,
+            "timestamp": datetime.now().isoformat(),
         }
-        
-        with open(path, 'w') as f:
+        with open(path, "w", encoding="utf-8") as f:
             json.dump(state, f, indent=2)
-        
         print(f"✅ Estado guardado: {path}")
-    
+
     def load_state(self, path: str):
-        """Carga estado del laboratorio"""
-        with open(path, 'r') as f:
+        with open(path, "r", encoding="utf-8") as f:
             state = json.load(f)
-        
-        self.experiment_history = state.get('experiment_history', [])
-        
-        print(f"✅ Estado cargado: {path}")
-        print(f"   Experimentos: {len(self.experiment_history)}")
+        self.experiment_history = state.get("experiment_history", [])
+        print(f"✅ Estado cargado: {path} ({len(self.experiment_history)} experimentos)")

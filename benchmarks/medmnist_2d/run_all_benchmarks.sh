@@ -1,20 +1,20 @@
-#!/bin/bash
-# 🚀 RUN ALL MEDMNIST2D BENCHMARKS WITH AUTO-COMMIT
-# Executes all 12 datasets in recommended order with automatic SOTA detection
+#!/usr/bin/env bash
+set -uo pipefail
 
-echo "========================================="
-echo "🏆 ZENITH MEDMNIST2D COMPLETE BENCHMARK"
-echo "========================================="
-echo "This will run benchmarks on all 12 datasets"
-echo "Estimated total time: 40-60 hours"
-echo "========================================="
-echo ""
+# 🚀 RUN ALL MEDMNIST2D BENCHMARKS
+# Executes all 12 datasets without requiring `bc`, tracks failures cleanly,
+# and generates ALL_RESULTS.json using held-out TEST metrics.
 
-# Make auto_commit_sota.sh executable
-chmod +x benchmarks/medmnist_2d/auto_commit_sota.sh
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+cd "$REPO_ROOT"
 
-# Define datasets with their configurations
-# Format: dataset:trials:epochs:baseline_auc
+PYTHON_BIN="${PYTHON_BIN:-python3}"
+if ! command -v "$PYTHON_BIN" >/dev/null 2>&1; then
+    PYTHON_BIN="python"
+fi
+
+PUSH_FLAG="${1:-}"
+
 DATASETS=(
     "pathmnist:20:50:0.990"
     "bloodmnist:20:50:0.997"
@@ -30,134 +30,95 @@ DATASETS=(
     "retinamnist:100:150:0.726"
 )
 
-TOTAL=${#DATASETS[@]}
+TOTAL="${#DATASETS[@]}"
 CURRENT=0
-SOTA_COUNT=0
+FAILED=0
+START_TIME="$(date +%s)"
 
-START_TIME=$(date +%s)
+chmod +x benchmarks/medmnist_2d/auto_commit_sota.sh
 
 for entry in "${DATASETS[@]}"; do
     IFS=':' read -r dataset trials epochs baseline <<< "$entry"
-    
     CURRENT=$((CURRENT + 1))
-    
+
     echo ""
     echo "========================================="
-    echo "[$CURRENT/$TOTAL] $dataset"
+    echo "[$CURRENT/$TOTAL] $dataset (trials=$trials, epochs=$epochs, baseline=$baseline)"
     echo "========================================="
-    echo "Trials: $trials"
-    echo "Epochs: $epochs"
-    echo "Baseline AUC: $baseline"
-    echo "========================================="
-    
-    # Run benchmark with auto-commit
-    ./benchmarks/medmnist_2d/auto_commit_sota.sh $dataset $trials $epochs $baseline
-    
-    # Check if SOTA was achieved
-    RESULT_FILE="benchmarks/medmnist_2d/sota_results/ZenithNet2D/$dataset/results.json"
-    if [ -f "$RESULT_FILE" ]; then
-        AUC=$(python3 -c "import json; r=json.load(open('$RESULT_FILE')); print(f\"{r['best_auc']:.4f}\")")
-        if (( $(echo "$AUC > $baseline" | bc -l) )); then
-            SOTA_COUNT=$((SOTA_COUNT + 1))
-            echo "✅ SOTA achieved on $dataset!"
-        fi
+
+    if ! ./benchmarks/medmnist_2d/auto_commit_sota.sh "$dataset" "$trials" "$epochs" "$baseline" "$PUSH_FLAG"; then
+        echo "❌ Benchmark failed for $dataset — continuing to next dataset"
+        FAILED=$((FAILED + 1))
     fi
-    
-    echo ""
-    echo "Progress: $CURRENT/$TOTAL datasets completed"
-    echo "SOTAs achieved: $SOTA_COUNT"
-    echo ""
-    
-    # Small delay between datasets
-    sleep 5
+
+    sleep 2
 done
 
-END_TIME=$(date +%s)
+END_TIME="$(date +%s)"
 DURATION=$((END_TIME - START_TIME))
-HOURS=$((DURATION / 3600))
-MINUTES=$(((DURATION % 3600) / 60))
 
-echo ""
-echo "========================================="
-echo "🎉 ALL BENCHMARKS COMPLETED!"
-echo "========================================="
-echo "Total datasets: $TOTAL"
-echo "SOTAs achieved: $SOTA_COUNT"
-echo "Success rate: $(echo "scale=1; $SOTA_COUNT * 100 / $TOTAL" | bc)%"
-echo "Total time: ${HOURS}h ${MINUTES}m"
-echo "========================================="
-
-# Generate summary
-python3 -c "
-import json
-import os
+"$PYTHON_BIN" - "$DURATION" "$FAILED" <<'PYEOF'
+import json, os, sys
 from datetime import datetime
 
-results = {}
-base_dir = 'benchmarks/medmnist_2d/sota_results/ZenithNet2D'
-
+duration = int(sys.argv[1])
+failed = int(sys.argv[2])
+base_dir = "benchmarks/medmnist_2d/sota_results/ZenithNet2D"
 baselines = {
-    'pathmnist': 0.990,
-    'bloodmnist': 0.997,
-    'pneumoniamnist': 0.948,
-    'organamnist': 0.997,
-    'chestmnist': 0.769,
-    'organcmnist': 0.992,
-    'organsmnist': 0.972,
-    'octmnist': 0.952,
-    'dermamnist': 0.913,
-    'tissuemnist': 0.931,
-    'breastmnist': 0.857,
-    'retinamnist': 0.726
+    "pathmnist": 0.990,
+    "bloodmnist": 0.997,
+    "pneumoniamnist": 0.948,
+    "organamnist": 0.997,
+    "chestmnist": 0.769,
+    "organcmnist": 0.992,
+    "organsmnist": 0.972,
+    "octmnist": 0.952,
+    "dermamnist": 0.913,
+    "tissuemnist": 0.931,
+    "breastmnist": 0.857,
+    "retinamnist": 0.726,
 }
 
-for dataset in os.listdir(base_dir):
-    result_file = f'{base_dir}/{dataset}/results.json'
-    if os.path.exists(result_file):
-        with open(result_file) as f:
-            r = json.load(f)
+results = {}
+if os.path.isdir(base_dir):
+    for dataset in sorted(os.listdir(base_dir)):
+        result_file = os.path.join(base_dir, dataset, "results.json")
+        if os.path.exists(result_file):
+            with open(result_file, encoding="utf-8") as f:
+                r = json.load(f)
+            auc = float(r.get("test_auc", r.get("best_auc", 0.0)))
+            acc = float(r.get("test_accuracy", r.get("best_accuracy", 0.0)))
+            base = baselines.get(dataset, 0.0)
             results[dataset] = {
-                'auc': r['best_auc'],
-                'acc': r['best_accuracy'],
-                'baseline': baselines.get(dataset, 0),
-                'beats_sota': r['best_auc'] > baselines.get(dataset, 0)
+                "test_auc": auc,
+                "test_acc": acc,
+                "baseline": base,
+                "beats_sota": auc > base,
             }
 
-# Save summary
-with open('benchmarks/medmnist_2d/ALL_RESULTS.json', 'w') as f:
-    json.dump({
-        'timestamp': datetime.now().isoformat(),
-        'total_datasets': len(results),
-        'sotas_achieved': sum(1 for r in results.values() if r['beats_sota']),
-        'results': results
-    }, f, indent=2)
+summary = {
+    "timestamp": datetime.now().isoformat(),
+    "duration_seconds": duration,
+    "failed_runs": failed,
+    "total_datasets": len(results),
+    "sotas_achieved": sum(1 for r in results.values() if r["beats_sota"]),
+    "results": results,
+}
 
-print('✅ Summary saved to ALL_RESULTS.json')
+with open("benchmarks/medmnist_2d/ALL_RESULTS.json", "w", encoding="utf-8") as f:
+    json.dump(summary, f, indent=2)
 
-# Print table
-print()
-print('| Dataset | Zenith AUC | Zenith ACC | Baseline | Beats SOTA? |')
-print('|---------|------------|------------|----------|-------------|')
-for dataset, r in sorted(results.items()):
-    status = '✅ YES' if r['beats_sota'] else '❌ NO'
-    print(f\"| {dataset:15} | {r['auc']:.4f} | {r['acc']:6.2f}% | {r['baseline']:.3f} | {status} |\")
-"
+print("\n| Dataset | Test AUC | Test ACC | Baseline | Beats SOTA? |")
+print("|---------|----------|----------|----------|-------------|")
+for ds, r in results.items():
+    status = "✅ YES" if r["beats_sota"] else "❌ NO"
+    print(f"| {ds:15} | {r['test_auc']:.4f}   | {r['test_acc']:6.2f}%  | {r['baseline']:.3f}    | {status} |")
+PYEOF
 
-# Final commit with summary
 git add benchmarks/medmnist_2d/ALL_RESULTS.json
-git commit -m "results: Complete MedMNIST2D benchmark - $SOTA_COUNT/$TOTAL datasets beat SOTA
+git commit -m "results: Update MedMNIST2D ALL_RESULTS.json summary" || true
 
-Summary:
-- Total datasets: $TOTAL
-- SOTAs achieved: $SOTA_COUNT
-- Success rate: $(echo "scale=1; $SOTA_COUNT * 100 / $TOTAL" | bc)%
-- Total time: ${HOURS}h ${MINUTES}m
-
-All results saved in benchmarks/medmnist_2d/ALL_RESULTS.json"
-
-git push origin master
-
-echo ""
-echo "✅ Final summary committed and pushed"
-echo ""
-echo "🏆 ZENITH MEDMNIST2D BENCHMARK COMPLETE!"
+if [ "$PUSH_FLAG" = "--push" ]; then
+    BRANCH="$(git rev-parse --abbrev-ref HEAD)"
+    git push origin "$BRANCH"
+fi

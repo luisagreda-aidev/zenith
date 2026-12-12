@@ -1,230 +1,223 @@
 """
 🔧 AUTO-COMMIT UTILITIES
 ========================
-Utilidades para commits y push automáticos después de experimentos.
+Utilidades multiplataforma para commits y push controlados después de experimentos.
 
-Uso:
-    from orchestrator.auto_commit import AutoCommitContext
-    
-    with AutoCommitContext("Experimento completado") as ctx:
-        # Tu código aquí
-        run_experiment()
-        # Al salir del context, se hace commit y push automático
-
-Author: Luis Agreda
+Correcciones aplicadas:
+- Ruta dinámica del repositorio (sin `/home/zenith` hardcodeado)
+- Detección dinámica de la rama Git actual (sin `master` hardcodeado)
+- Filtra rutas existentes antes de ejecutar `git add`
+- `auto_commit_decorator` preserva firma con `functools.wraps` y acepta `repo_path`
 """
 
-import subprocess
+import functools
 import os
+import subprocess
 from datetime import datetime
-from typing import Optional, List
-import json
+from pathlib import Path
+from typing import List, Optional
+
+
+def default_repo_path() -> str:
+    """Resuelve automáticamente la raíz del repositorio Zenith."""
+    return str(Path(__file__).resolve().parent.parent)
+
+
+def _current_branch(repo_path: str) -> str:
+    res = subprocess.run(
+        ["git", "rev-parse", "--abbrev-ref", "HEAD"],
+        cwd=repo_path,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    branch = res.stdout.strip()
+    return branch if (res.returncode == 0 and branch and branch != "HEAD") else "master"
 
 
 class AutoCommitContext:
-    """
-    Context manager para commits automáticos.
-    
-    Uso:
-        with AutoCommitContext("Mensaje de commit") as ctx:
-            # Código que genera resultados
-            ctx.add_file("results.json")
-    """
-    
+    """Context manager multiplataforma para commits automáticos opcionales."""
+
     def __init__(
         self,
         commit_message: str,
-        repo_path: str = "/home/zenith",
-        auto_push: bool = True,
-        files_to_track: Optional[List[str]] = None
+        repo_path: Optional[str] = None,
+        auto_push: bool = False,
+        files_to_track: Optional[List[str]] = None,
     ):
         self.commit_message = commit_message
-        self.repo_path = repo_path
+        self.repo_path = repo_path or default_repo_path()
         self.auto_push = auto_push
-        self.files_to_track = files_to_track or []
-        self.additional_files = []
+        self.files_to_track = list(files_to_track) if files_to_track else []
+        self.additional_files: List[str] = []
         self.metadata = {}
-        
+
     def __enter__(self):
-        """Entrada al context"""
         self.start_time = datetime.now()
         return self
-    
+
     def __exit__(self, exc_type, exc_val, exc_tb):
-        """Salida del context - hace commit y push"""
         self.end_time = datetime.now()
         duration = (self.end_time - self.start_time).total_seconds()
-        
-        # Si hubo error, no hacer commit
+
         if exc_type is not None:
             print(f"❌ Error durante ejecución: {exc_val}")
             return False
-        
-        # Preparar mensaje de commit completo
+
         full_message = f"{self.commit_message}\n\n"
         full_message += f"Timestamp: {self.end_time.isoformat()}\n"
         full_message += f"Duration: {duration:.2f}s\n"
-        
         if self.metadata:
-            full_message += f"\nMetadata:\n"
+            full_message += "\nMetadata:\n"
             for key, value in self.metadata.items():
                 full_message += f"  {key}: {value}\n"
-        
-        # Add files
+
         all_files = self.files_to_track + self.additional_files
-        
+
         try:
-            if all_files:
-                for file in all_files:
-                    subprocess.run(
-                        ["git", "add", file],
-                        cwd=self.repo_path,
-                        check=False,
-                        capture_output=True
-                    )
-            else:
-                # Add all changes in specific directories
+            paths_to_stage = all_files if all_files else ["execution_reports", "logs"]
+            existing_paths = [
+                p
+                for p in paths_to_stage
+                if os.path.exists(p if os.path.isabs(p) else os.path.join(self.repo_path, p))
+            ]
+
+            for path in existing_paths:
                 subprocess.run(
-                    ["git", "add", "experiments/", "execution_reports/", "logs/"],
+                    ["git", "add", "--", path],
                     cwd=self.repo_path,
                     check=False,
-                    capture_output=True
+                    capture_output=True,
+                    text=True,
                 )
-            
-            # Commit
+
             result = subprocess.run(
                 ["git", "commit", "-m", full_message],
                 cwd=self.repo_path,
                 capture_output=True,
-                text=True
+                text=True,
+                check=False,
             )
-            
+
             if result.returncode == 0:
-                print(f"✅ Commit automático exitoso")
-                
-                # Push si está habilitado
+                print("✅ Commit automático exitoso")
                 if self.auto_push:
+                    branch = _current_branch(self.repo_path)
                     push_result = subprocess.run(
-                        ["git", "push", "origin", "master"],
+                        ["git", "push", "origin", branch],
                         cwd=self.repo_path,
                         capture_output=True,
-                        text=True
+                        text=True,
+                        check=False,
                     )
-                    
                     if push_result.returncode == 0:
-                        print(f"✅ Push automático exitoso a GitHub")
+                        print(f"✅ Push automático exitoso a origin/{branch}")
                     else:
                         print(f"⚠️ Error en push: {push_result.stderr}")
-            elif "nothing to commit" in result.stdout:
-                print(f"ℹ️  No hay cambios para commitear")
+            elif "nothing to commit" in result.stdout or "nothing added to commit" in result.stdout:
+                print("ℹ️  No hay cambios para commitear")
             else:
                 print(f"⚠️ Error en commit: {result.stderr}")
-                
-        except Exception as e:
-            print(f"❌ Error en auto-commit: {e}")
-        
-        return False  # No suprimir excepciones
-    
+        except Exception as exc:
+            print(f"❌ Error en auto-commit: {exc}")
+
+        return False
+
     def add_file(self, filepath: str):
-        """Añade archivo para trackear"""
         self.additional_files.append(filepath)
-    
+
     def add_metadata(self, key: str, value):
-        """Añade metadata al commit"""
         self.metadata[key] = value
 
 
-def auto_commit_decorator(commit_message: str, auto_push: bool = True):
-    """
-    Decorador para funciones que deben hacer commit automático.
-    
-    Uso:
-        @auto_commit_decorator("Experimento completado")
-        def run_experiment():
-            # Tu código
-            pass
-    """
+def auto_commit_decorator(
+    commit_message: str,
+    repo_path: Optional[str] = None,
+    auto_push: bool = False,
+):
+    """Decorador para funciones que registran resultados con commit opcional."""
+
     def decorator(func):
+        @functools.wraps(func)
         def wrapper(*args, **kwargs):
-            with AutoCommitContext(commit_message, auto_push=auto_push) as ctx:
+            with AutoCommitContext(
+                commit_message, repo_path=repo_path, auto_push=auto_push
+            ) as ctx:
                 result = func(*args, **kwargs)
-                
-                # Si la función retorna un dict con 'files', añadirlos
-                if isinstance(result, dict) and 'files' in result:
-                    for file in result['files']:
-                        ctx.add_file(file)
-                
-                # Si retorna metadata, añadirla
-                if isinstance(result, dict) and 'metadata' in result:
-                    for key, value in result['metadata'].items():
+                if isinstance(result, dict):
+                    for file_path in result.get("files", []):
+                        ctx.add_file(file_path)
+                    for key, value in result.get("metadata", {}).items():
                         ctx.add_metadata(key, value)
-                
                 return result
+
         return wrapper
+
     return decorator
 
 
 def commit_and_push(
     message: str,
     files: Optional[List[str]] = None,
-    repo_path: str = "/home/zenith"
+    repo_path: Optional[str] = None,
+    push: bool = True,
 ) -> bool:
-    """
-    Función helper para commit y push rápido.
-    
-    Args:
-        message: Mensaje de commit
-        files: Lista de archivos (None = todos)
-        repo_path: Path del repositorio
-        
-    Returns:
-        True si exitoso
-    """
+    """Helper seguro para hacer commit (y push opcional) en la rama actual."""
+    root = repo_path or default_repo_path()
     try:
-        # Add files
         if files:
-            for file in files:
-                subprocess.run(
-                    ["git", "add", file],
-                    cwd=repo_path,
-                    check=False,
-                    capture_output=True
-                )
+            for file_path in files:
+                full = file_path if os.path.isabs(file_path) else os.path.join(root, file_path)
+                if os.path.exists(full):
+                    subprocess.run(
+                        ["git", "add", "--", file_path],
+                        cwd=root,
+                        check=False,
+                        capture_output=True,
+                        text=True,
+                    )
         else:
             subprocess.run(
-                ["git", "add", "."],
-                cwd=repo_path,
+                ["git", "add", "-u"],
+                cwd=root,
                 check=False,
-                capture_output=True
+                capture_output=True,
+                text=True,
             )
-        
-        # Commit
+
         result = subprocess.run(
             ["git", "commit", "-m", message],
-            cwd=repo_path,
+            cwd=root,
             capture_output=True,
-            text=True
+            text=True,
+            check=False,
         )
-        
-        if result.returncode != 0 and "nothing to commit" not in result.stdout:
+
+        if (
+            result.returncode != 0
+            and "nothing to commit" not in result.stdout
+            and "nothing added to commit" not in result.stdout
+        ):
             print(f"⚠️ Error en commit: {result.stderr}")
             return False
-        
-        # Push
-        push_result = subprocess.run(
-            ["git", "push", "origin", "master"],
-            cwd=repo_path,
-            capture_output=True,
-            text=True
-        )
-        
-        if push_result.returncode == 0:
-            print(f"✅ Commit y push exitosos")
+
+        if not push:
             return True
-        else:
-            print(f"⚠️ Error en push: {push_result.stderr}")
-            return False
-            
-    except Exception as e:
-        print(f"❌ Error: {e}")
+
+        branch = _current_branch(root)
+        push_result = subprocess.run(
+            ["git", "push", "origin", branch],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if push_result.returncode == 0:
+            print(f"✅ Commit y push exitosos a origin/{branch}")
+            return True
+
+        print(f"⚠️ Error en push: {push_result.stderr}")
+        return False
+    except Exception as exc:
+        print(f"❌ Error: {exc}")
         return False

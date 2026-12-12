@@ -106,7 +106,7 @@ Genera neuronas usando **algoritmos genéticos evolutivos**.
 
 **Características:**
 - Genoma basado en árboles de expresión simbólica
-- 23 operadores matemáticos primitivos
+- 22 operadores matemáticos primitivos
 - Mutación estructural (subtree, node, constant, prune, grow)
 - Crossover multi-punto
 - Zero-cost proxy (análisis Jacobiano) para filtrado rápido

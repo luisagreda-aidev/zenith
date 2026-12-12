@@ -1,0 +1,95 @@
+import ZenithMath.OrderedField
+import ZenithMath.RatModel
+import ZenithMath.Activations
+import ZenithMath.OmniAndKAN
+import ZenithMath.MetaArchitecture
+import ZenithMath.FrontierPrimitives
+import ZenithMath.FrontierV4
+import ZenithMath.FrontierV5Looped
+import ZenithMath.FrontierV5Multigrid
+
+/-!
+# ZenithMath.Verification
+
+Top-level formal certification file importing all mathematical proofs for Project ZENITH
+and checking that every theorem depends ONLY on Lean 4's trusted logical kernel
+(zero `sorry`, zero custom axioms).
+-/
+
+namespace ZenithMath.Verification
+
+-- Verify key theorems are cleanly in scope and inspect their axioms during `lake build`.
+#print axioms ZenithMath.RatModel.orderedField_consistent
+#print axioms ZenithMath.Activations.old_safe_div_singularity
+#print axioms ZenithMath.Activations.safe_div_denom_ne_zero
+#print axioms ZenithMath.Activations.safe_div_abs_bound
+#print axioms ZenithMath.Activations.charbonnier_ge_eps
+#print axioms ZenithMath.Activations.charbonnier_even
+#print axioms ZenithMath.Activations.charbonnier_le_abs_add_eps
+#print axioms ZenithMath.Activations.charbonnier_deriv_abs_lt_one
+#print axioms ZenithMath.Activations.gene_prune_respects_depth
+
+#print axioms ZenithMath.OmniAndKAN.old_omni_groupnorm_mean_collapse
+#print axioms ZenithMath.OmniAndKAN.groupnorm_singleton_annihilation
+#print axioms ZenithMath.OmniAndKAN.fixed_omni_pre_norm_sensitive
+#print axioms ZenithMath.OmniAndKAN.omni_convex_combination_bounds
+#print axioms ZenithMath.OmniAndKAN.kan_basis_count_exact
+#print axioms ZenithMath.OmniAndKAN.bspline_degree1_partition_of_unity
+#print axioms ZenithMath.OmniAndKAN.bspline_cox_de_boor_step_nonneg
+
+#print axioms ZenithMath.MetaArchitecture.liquid_trajectory_bounded
+#print axioms ZenithMath.MetaArchitecture.liquid_contraction
+#print axioms ZenithMath.MetaArchitecture.capsule_squash_bounds
+#print axioms ZenithMath.MetaArchitecture.capsule_squash_monotone
+#print axioms ZenithMath.MetaArchitecture.dynamic_dense_triangular_count
+#print axioms ZenithMath.MetaArchitecture.safe_group_norm_valid
+#print axioms ZenithMath.MetaArchitecture.zenithnet2d_spatial_dims
+#print axioms ZenithMath.MetaArchitecture.onecycle_old_overflows
+#print axioms ZenithMath.MetaArchitecture.old_generalization_bug_exceeds_100
+#print axioms ZenithMath.MetaArchitecture.fixed_gen_score_sound
+#print axioms ZenithMath.MetaArchitecture.aggregate_score_bounded
+
+#print axioms ZenithMath.FrontierPrimitives.pade_denom_ge_one
+#print axioms ZenithMath.FrontierPrimitives.pade_denom_ne_zero
+#print axioms ZenithMath.FrontierPrimitives.anisotropic_pde_max_principle
+#print axioms ZenithMath.FrontierPrimitives.complex_wave_unitary_norm
+#print axioms ZenithMath.FrontierPrimitives.chebyshev_t0_bounded
+#print axioms ZenithMath.FrontierPrimitives.chebyshev_t1_bounded
+#print axioms ZenithMath.FrontierPrimitives.chebyshev_t2_bounded
+#print axioms ZenithMath.FrontierPrimitives.chebyshev_t3_bounded
+#print axioms ZenithMath.FrontierPrimitives.chebyshev_t4_bounded
+#print axioms ZenithMath.FrontierPrimitives.fast_weight_delta_unit_key_contraction
+#print axioms ZenithMath.FrontierPrimitives.dag_no_self_loop_or_cycle
+#print axioms ZenithMath.FrontierPrimitives.frontier_tier_compression
+
+#print axioms ZenithMath.FrontierV4.clifford2_double_angle_unit
+#print axioms ZenithMath.FrontierV4.clifford2_rotor_grade_isometry
+#print axioms ZenithMath.FrontierV4.clifford2_wedge_antisymm
+#print axioms ZenithMath.FrontierV4.kuramoto_tangent_orthogonal
+#print axioms ZenithMath.FrontierV4.kuramoto_step_nonsingular
+#print axioms ZenithMath.FrontierV4.symplectic_verlet_det_one
+#print axioms ZenithMath.FrontierV4.symplectic_verlet_reversible
+#print axioms ZenithMath.FrontierV4.d4_group_presentation
+#print axioms ZenithMath.FrontierV4.d4_generators_bijective
+#print axioms ZenithMath.FrontierV4.tropical_shift_equivariant
+#print axioms ZenithMath.FrontierV4.tropical_dilation_lipschitz_one
+
+#print axioms ZenithMath.FrontierV5Looped.looped_convex_step_bounded
+#print axioms ZenithMath.FrontierV5Looped.looped_trajectory_bounded_all_K
+#print axioms ZenithMath.FrontierV5Looped.looped_banach_contraction_step
+#print axioms ZenithMath.FrontierV5Looped.contraction_rate_strict
+#print axioms ZenithMath.FrontierV5Looped.looped_banach_geometric_decay
+#print axioms ZenithMath.FrontierV5Looped.deep_supervision_convex_bound
+#print axioms ZenithMath.FrontierV5Looped.looped_param_efficiency_gain
+
+#print axioms ZenithMath.FrontierV5Multigrid.multigrid_laplacian_hf_bound
+#print axioms ZenithMath.FrontierV5Multigrid.multigrid_film_scale_bound
+#print axioms ZenithMath.FrontierV5Multigrid.multigrid_four_stage_uniform_bound
+#print axioms ZenithMath.FrontierV5Multigrid.multitask_weighted_sum_le
+#print axioms ZenithMath.FrontierV5Multigrid.multigrid_multitask_convex_loss_bound
+#print axioms ZenithMath.FrontierV5Multigrid.multigrid_domain_rand_affine_bound
+#print axioms ZenithMath.FrontierV5Multigrid.multigrid_stain_convex_mix_bound
+#print axioms ZenithMath.FrontierV5Multigrid.multigrid_compression_vs_medvitv2l
+#print axioms ZenithMath.FrontierV5Multigrid.multigrid_v55_compression_vs_medvitv2l
+
+end ZenithMath.Verification

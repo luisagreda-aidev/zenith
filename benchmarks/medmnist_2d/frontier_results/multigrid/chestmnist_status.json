@@ -1,0 +1,28 @@
+{
+  "dataset": "chestmnist",
+  "phase": "finetune:zenith_v5_multigrid(s42)",
+  "resolution": 224,
+  "epoch": 20,
+  "total_epochs": 24,
+  "params": 297957,
+  "compression_vs_medvitv2l": 546.7,
+  "val_auc": 0.7788,
+  "best_val_auc": 0.7788,
+  "val_curve": [
+    0.6937,
+    0.7377,
+    0.7585,
+    0.7665,
+    0.7704,
+    0.7738,
+    0.7751,
+    0.7772,
+    0.7785,
+    0.7788
+  ],
+  "r50_224_auc": 0.773,
+  "off_best_auc": 0.778,
+  "sota_auc": 0.823,
+  "sota_acc": 94.8,
+  "updated_at": "04:45:02"
+}

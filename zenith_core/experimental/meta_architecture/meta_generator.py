@@ -1,43 +1,72 @@
 """
-🏗️ META-ARCHITECTURE GENERATOR
-===============================
-Generador que crea arquitecturas neuronales completas revolucionarias.
-
-Capacidades:
-1. Genera redes con profundidad adaptativa
-2. Combina meta-neuronas y meta-bloques
-3. Evoluciona topología durante entrenamiento
-4. Optimiza estructura automáticamente
-5. Crea arquitecturas jerárquicas
-
-Author: Luis Agreda
+🏗️ META-ARCHITECTURE GENERATOR (CORREGIDO)
+==========================================
+Correcciones aplicadas:
+- Todos los módulos generados (incluidos Conv2d de downsampling, heads y WideArchitecture)
+  se mueven consistentemente a `self.device`
+- Respeta `max_depth`, `use_meta_neurons` y `use_meta_blocks`
+- Registra `self.architecture_config` dentro de `generate_architecture()`
+- `export_architecture()` guarda el `state_dict()` completo (incluyendo `stem`)
+- `EvolutionaryArchitectureSearch`: corrige bug de índice del ganador, hace fallback a CPU,
+  y evita re-entrenar élites de forma sesgada entre generaciones
 """
+
+import copy
+import random
+from typing import Dict, List, Optional, Tuple
 
 import torch
 import torch.nn as nn
-import torch.nn.functional as F
-from typing import List, Dict, Optional, Tuple
-import random
 
-from .meta_neurons import create_meta_neuron
 from .meta_blocks import create_meta_block
+from .meta_neurons import create_meta_neuron, safe_group_norm
 
 
-# ============================================================================
-# META-ARCHITECTURE GENERATOR
-# ============================================================================
+class WideArchitecture(nn.Module):
+    """Arquitectura paralela multi-rama."""
+
+    def __init__(
+        self,
+        num_branches: int,
+        base_channels: int,
+        num_classes: int,
+        use_meta_neurons: bool = True,
+        use_meta_blocks: bool = True,
+    ):
+        super().__init__()
+        self.num_branches = num_branches
+        self.branches = nn.ModuleList()
+
+        for _ in range(num_branches):
+            branch_layers: List[nn.Module] = []
+            if use_meta_blocks:
+                branch_layers.append(create_meta_block("adaptive_residual", base_channels))
+            if use_meta_neurons:
+                num_heads = 4 if base_channels % 4 == 0 else 1
+                branch_layers.append(create_meta_neuron("attention", base_channels, num_heads=num_heads))
+            if use_meta_blocks:
+                branch_layers.append(create_meta_block("dynamic_dense", base_channels, growth_rate=16, num_layers=2))
+            if not branch_layers:
+                branch_layers.append(nn.Conv2d(base_channels, base_channels, 3, padding=1))
+            self.branches.append(nn.Sequential(*branch_layers))
+
+        self.fusion = nn.Conv2d(base_channels * num_branches, base_channels, 1)
+        self.head = nn.Sequential(
+            nn.AdaptiveAvgPool2d(1),
+            nn.Flatten(),
+            nn.Linear(base_channels, num_classes),
+        )
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        branch_outputs = [branch(x) for branch in self.branches]
+        concat = torch.cat(branch_outputs, dim=1)
+        fused = self.fusion(concat)
+        return self.head(fused)
+
 
 class MetaArchitectureGenerator(nn.Module):
-    """
-    Generador de arquitecturas neuronales revolucionarias.
-    
-    Crea redes que:
-    - Se adaptan a la complejidad de la tarea
-    - Evolucionan su topología
-    - Combinan múltiples paradigmas (CNN, RNN, Attention, etc.)
-    - Optimizan su propia estructura
-    """
-    
+    """Generador de arquitecturas neuronales completas (hybrid, deep, wide, fractal, quantum)."""
+
     def __init__(
         self,
         input_channels: int = 3,
@@ -46,462 +75,406 @@ class MetaArchitectureGenerator(nn.Module):
         max_depth: int = 20,
         use_meta_neurons: bool = True,
         use_meta_blocks: bool = True,
-        device: str = 'cuda'
+        device: str = "cuda",
     ):
         super().__init__()
         self.input_channels = input_channels
         self.num_classes = num_classes
         self.base_channels = base_channels
-        self.max_depth = max_depth
+        self.max_depth = max(int(max_depth), 2)
         self.use_meta_neurons = use_meta_neurons
         self.use_meta_blocks = use_meta_blocks
-        self.device = torch.device(device if torch.cuda.is_available() else 'cpu')
-        
-        # Stem (entrada)
+        self.device = torch.device(device if (device == "cpu" or torch.cuda.is_available()) else "cpu")
+
         self.stem = nn.Sequential(
-            nn.Conv2d(input_channels, base_channels, 7, stride=2, padding=3),
-            nn.GroupNorm(base_channels // 4, base_channels),
+            nn.Conv2d(input_channels, base_channels, 3, stride=1, padding=1),
+            safe_group_norm(base_channels),
             nn.GELU(),
-            nn.MaxPool2d(3, stride=2, padding=1)
         ).to(self.device)
-        
-        # Arquitectura generada
-        self.architecture = None
-        self.architecture_config = None
-        
+
+        self.architecture: Optional[nn.Module] = None
+        self.architecture_config: Optional[Dict] = None
+
     def generate_architecture(
         self,
-        architecture_type: str = 'hybrid',
-        complexity: str = 'high'
+        architecture_type: str = "hybrid",
+        complexity: str = "high",
     ) -> nn.Module:
-        """
-        Genera una arquitectura completa.
-        
-        Args:
-            architecture_type: Tipo de arquitectura ('hybrid', 'deep', 'wide', 'fractal', 'quantum')
-            complexity: Nivel de complejidad ('low', 'medium', 'high', 'extreme')
-            
-        Returns:
-            Arquitectura generada
-        """
-        if architecture_type == 'hybrid':
-            arch = self._generate_hybrid_architecture(complexity)
-        elif architecture_type == 'deep':
-            arch = self._generate_deep_architecture(complexity)
-        elif architecture_type == 'wide':
-            arch = self._generate_wide_architecture(complexity)
-        elif architecture_type == 'fractal':
-            arch = self._generate_fractal_architecture(complexity)
-        elif architecture_type == 'quantum':
-            arch = self._generate_quantum_architecture(complexity)
-        else:
-            raise ValueError(f"Unknown architecture type: {architecture_type}")
-        
+        builders = {
+            "hybrid": self._generate_hybrid_architecture,
+            "deep": self._generate_deep_architecture,
+            "wide": self._generate_wide_architecture,
+            "fractal": self._generate_fractal_architecture,
+            "quantum": self._generate_quantum_architecture,
+        }
+        if architecture_type not in builders:
+            raise ValueError(
+                f"Unknown architecture type: {architecture_type}. Available: {list(builders.keys())}"
+            )
+
+        arch = builders[architecture_type](complexity).to(self.device)
         self.architecture = arch
+        self.architecture_config = {
+            "type": architecture_type,
+            "complexity": complexity,
+            "base_channels": self.base_channels,
+            "max_depth": self.max_depth,
+            "use_meta_neurons": self.use_meta_neurons,
+            "use_meta_blocks": self.use_meta_blocks,
+        }
         return arch
-    
+
     def _generate_hybrid_architecture(self, complexity: str) -> nn.Module:
-        """Genera arquitectura híbrida combinando múltiples paradigmas"""
-        
-        # Determinar profundidad según complejidad
-        depth_map = {'low': 5, 'medium': 10, 'high': 15, 'extreme': 20}
-        depth = depth_map.get(complexity, 10)
-        
-        layers = []
+        depth_map = {"low": 4, "medium": 8, "high": 12, "extreme": 16}
+        depth = min(depth_map.get(complexity, 8), self.max_depth)
+
+        layers: List[nn.Module] = []
         current_channels = self.base_channels
-        
-        # IMPORTANTE: Todos los bloques deben moverse a device
-        
-        # Fase 1: Extracción de features con meta-bloques
-        for i in range(depth // 4):
-            # Alternar entre diferentes tipos de bloques
-            if i % 3 == 0:
-                block = create_meta_block('adaptive_residual', current_channels).to(self.device)
-            elif i % 3 == 1:
-                block = create_meta_block('dynamic_dense', current_channels, growth_rate=32).to(self.device)
-            else:
-                block = create_meta_block('fractal', current_channels).to(self.device)
-            
-            layers.append(block)
-            
-            # Downsampling periódico
-            if i % 2 == 1 and i < depth // 4 - 1:
-                layers.append(nn.Conv2d(current_channels, current_channels * 2, 3, stride=2, padding=1))
-                current_channels *= 2
-        
-        # Fase 2: Procesamiento con meta-neuronas
-        for i in range(depth // 4):
-            if i % 4 == 0:
-                neuron = create_meta_neuron('attention', current_channels, num_heads=4).to(self.device)
-            elif i % 4 == 1:
-                neuron = create_meta_neuron('liquid', current_channels).to(self.device)
-            elif i % 4 == 2:
-                neuron = create_meta_neuron('hyper', current_channels).to(self.device)
-            else:
-                neuron = create_meta_neuron('memory', current_channels).to(self.device)
-            
-            layers.append(neuron)
-        
-        # Fase 3: Refinamiento con bloques adaptativos
-        for i in range(depth // 4):
-            if i % 2 == 0:
-                block = create_meta_block('neural_ode', current_channels).to(self.device)
-            else:
-                block = create_meta_block('adaptive_depth', current_channels, max_depth=5).to(self.device)
-            
-            layers.append(block)
-        
-        # Fase 4: Superposición cuántica final
-        layers.append(create_meta_block('quantum', current_channels, num_architectures=4).to(self.device))
-        
-        # Head (clasificación)
-        head = nn.Sequential(
-            nn.AdaptiveAvgPool2d(1),
-            nn.Flatten(),
-            nn.Linear(current_channels, current_channels // 2),
-            nn.GELU(),
-            nn.Dropout(0.5),
-            nn.Linear(current_channels // 2, self.num_classes)
-        ).to(self.device)
-        
-        layers.append(head)
-        
+        stage_len = max(depth // 4, 1)
+
+        if self.use_meta_blocks:
+            for i in range(stage_len):
+                if i % 3 == 0:
+                    layers.append(create_meta_block("adaptive_residual", current_channels, num_layers=2))
+                elif i % 3 == 1:
+                    layers.append(create_meta_block("dynamic_dense", current_channels, growth_rate=16, num_layers=2))
+                else:
+                    layers.append(create_meta_block("fractal", current_channels, num_columns=2, depth=2))
+
+                if i % 2 == 1 and i < stage_len - 1 and current_channels < 256:
+                    layers.append(nn.Conv2d(current_channels, current_channels * 2, 3, stride=2, padding=1))
+                    current_channels *= 2
+
+        if self.use_meta_neurons:
+            for i in range(stage_len):
+                mod = i % 4
+                if mod == 0:
+                    num_heads = 4 if current_channels % 4 == 0 else 1
+                    layers.append(create_meta_neuron("attention", current_channels, num_heads=num_heads))
+                elif mod == 1:
+                    layers.append(create_meta_neuron("liquid", current_channels))
+                elif mod == 2:
+                    layers.append(create_meta_neuron("hyper", current_channels))
+                else:
+                    layers.append(create_meta_neuron("memory", current_channels))
+
+        if self.use_meta_blocks:
+            for i in range(stage_len):
+                if i % 2 == 0:
+                    layers.append(create_meta_block("neural_ode", current_channels))
+                else:
+                    layers.append(create_meta_block("adaptive_depth", current_channels, max_depth=3))
+            layers.append(create_meta_block("quantum", current_channels, num_architectures=4))
+
+        hidden = max(current_channels // 2, 16)
+        layers.append(
+            nn.Sequential(
+                nn.AdaptiveAvgPool2d(1),
+                nn.Flatten(),
+                nn.Linear(current_channels, hidden),
+                nn.GELU(),
+                nn.Dropout(0.3),
+                nn.Linear(hidden, self.num_classes),
+            )
+        )
         return nn.Sequential(*layers)
-    
+
     def _generate_deep_architecture(self, complexity: str) -> nn.Module:
-        """Genera arquitectura extremadamente profunda con Neural ODEs"""
-        
-        depth_map = {'low': 10, 'medium': 20, 'high': 30, 'extreme': 50}
-        depth = depth_map.get(complexity, 20)
-        
-        layers = []
+        depth_map = {"low": 4, "medium": 8, "high": 12, "extreme": 20}
+        depth = min(depth_map.get(complexity, 8), self.max_depth)
+
+        layers: List[nn.Module] = []
         current_channels = self.base_channels
-        
-        # Usar Neural ODE blocks para profundidad continua
+
         for i in range(depth):
-            layers.append(create_meta_block('neural_ode', current_channels).to(self.device))
-            
-            # Downsampling cada 10 capas
-            if i % 10 == 9 and i < depth - 1:
-                layers.append(nn.Conv2d(current_channels, current_channels * 2, 3, stride=2, padding=1))
-                current_channels *= 2
-        
-        # Head
-        head = nn.Sequential(
-            nn.AdaptiveAvgPool2d(1),
-            nn.Flatten(),
-            nn.Linear(current_channels, self.num_classes)
-        ).to(self.device).to(self.device)
-        
-        layers.append(head)
-        
-        return nn.Sequential(*layers)
-    
-    def _generate_wide_architecture(self, complexity: str) -> nn.Module:
-        """Genera arquitectura ancha con múltiples ramas paralelas"""
-        
-        width_map = {'low': 2, 'medium': 4, 'high': 8, 'extreme': 16}
-        num_branches = width_map.get(complexity, 4)
-        
-        class WideArchitecture(nn.Module):
-            def __init__(self, num_branches, base_channels, num_classes):
-                super().__init__()
-                self.num_branches = num_branches
-                
-                # Crear ramas paralelas
-                self.branches = nn.ModuleList([
+            if self.use_meta_blocks:
+                layers.append(create_meta_block("neural_ode", current_channels, default_steps=3))
+            else:
+                layers.append(
                     nn.Sequential(
-                        create_meta_block('adaptive_residual', base_channels),
-                        create_meta_neuron('attention', base_channels, num_heads=4),
-                        create_meta_block('dynamic_dense', base_channels),
+                        nn.Conv2d(current_channels, current_channels, 3, padding=1),
+                        safe_group_norm(current_channels),
+                        nn.GELU(),
                     )
-                    for _ in range(num_branches)
-                ])
-                
-                # Fusión de ramas
-                self.fusion = nn.Conv2d(base_channels * num_branches, base_channels, 1)
-                
-                # Head
-                self.head = nn.Sequential(
-                    nn.AdaptiveAvgPool2d(1),
-                    nn.Flatten(),
-                    nn.Linear(base_channels, num_classes)
                 )
-            
-            def forward(self, x):
-                # Procesar cada rama
-                branch_outputs = [branch(x) for branch in self.branches]
-                
-                # Concatenar
-                concat = torch.cat(branch_outputs, dim=1)
-                
-                # Fusionar
-                fused = self.fusion(concat)
-                
-                # Clasificar
-                return self.head(fused)
-        
-        return WideArchitecture(num_branches, self.base_channels, self.num_classes)
-    
+
+            if i % 6 == 5 and i < depth - 1 and current_channels < 256:
+                layers.append(nn.Conv2d(current_channels, current_channels * 2, 3, stride=2, padding=1))
+                current_channels *= 2
+
+        layers.append(
+            nn.Sequential(
+                nn.AdaptiveAvgPool2d(1),
+                nn.Flatten(),
+                nn.Linear(current_channels, self.num_classes),
+            )
+        )
+        return nn.Sequential(*layers)
+
+    def _generate_wide_architecture(self, complexity: str) -> nn.Module:
+        width_map = {"low": 2, "medium": 3, "high": 4, "extreme": 6}
+        num_branches = width_map.get(complexity, 3)
+        return WideArchitecture(
+            num_branches=num_branches,
+            base_channels=self.base_channels,
+            num_classes=self.num_classes,
+            use_meta_neurons=self.use_meta_neurons,
+            use_meta_blocks=self.use_meta_blocks,
+        )
+
     def _generate_fractal_architecture(self, complexity: str) -> nn.Module:
-        """Genera arquitectura fractal auto-similar"""
-        
-        depth_map = {'low': 2, 'medium': 3, 'high': 4, 'extreme': 5}
-        fractal_depth = depth_map.get(complexity, 3)
-        
-        layers = []
+        depth_map = {"low": 2, "medium": 3, "high": 4, "extreme": 4}
+        fractal_depth = min(depth_map.get(complexity, 3), self.max_depth)
+
+        layers: List[nn.Module] = []
         current_channels = self.base_channels
-        
-        # Múltiples niveles fractales
+
         for level in range(fractal_depth):
-            layers.append(create_meta_block('fractal', current_channels, num_columns=3, depth=3).to(self.device))
-            
-            # Downsampling entre niveles
-            if level < fractal_depth - 1:
+            layers.append(create_meta_block("fractal", current_channels, num_columns=3, depth=3))
+            if level < fractal_depth - 1 and current_channels < 256:
                 layers.append(nn.Conv2d(current_channels, current_channels * 2, 3, stride=2, padding=1))
                 current_channels *= 2
-        
-        # Head
-        head = nn.Sequential(
-            nn.AdaptiveAvgPool2d(1),
-            nn.Flatten(),
-            nn.Linear(current_channels, self.num_classes)
+
+        layers.append(
+            nn.Sequential(
+                nn.AdaptiveAvgPool2d(1),
+                nn.Flatten(),
+                nn.Linear(current_channels, self.num_classes),
+            )
         )
-        
-        layers.append(head)
-        
         return nn.Sequential(*layers)
-    
+
     def _generate_quantum_architecture(self, complexity: str) -> nn.Module:
-        """Genera arquitectura con superposición cuántica"""
-        
-        num_superpositions_map = {'low': 2, 'medium': 4, 'high': 8, 'extreme': 16}
+        num_superpositions_map = {"low": 2, "medium": 4, "high": 4, "extreme": 6}
         num_superpositions = num_superpositions_map.get(complexity, 4)
-        
-        layers = []
+        stages = min(3, self.max_depth)
+
+        layers: List[nn.Module] = []
         current_channels = self.base_channels
-        
-        # Múltiples capas de superposición
-        for i in range(5):
-            layers.append(create_meta_block('quantum', current_channels, num_architectures=num_superpositions).to(self.device))
-            
-            # Downsampling
-            if i < 4:
+
+        for i in range(stages):
+            layers.append(create_meta_block("quantum", current_channels, num_architectures=num_superpositions))
+            if i < stages - 1 and current_channels < 256:
                 layers.append(nn.Conv2d(current_channels, current_channels * 2, 3, stride=2, padding=1))
                 current_channels *= 2
-        
-        # Head
-        head = nn.Sequential(
-            nn.AdaptiveAvgPool2d(1),
-            nn.Flatten(),
-            nn.Linear(current_channels, self.num_classes)
+
+        layers.append(
+            nn.Sequential(
+                nn.AdaptiveAvgPool2d(1),
+                nn.Flatten(),
+                nn.Linear(current_channels, self.num_classes),
+            )
         )
-        
-        layers.append(head)
-        
         return nn.Sequential(*layers)
-    
+
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        """
-        Forward pass a través de la arquitectura generada.
-        
-        Args:
-            x: Input tensor [B, C, H, W]
-            
-        Returns:
-            Output tensor [B, num_classes]
-        """
         if self.architecture is None:
             raise RuntimeError("Architecture not generated. Call generate_architecture() first.")
-        
-        # Stem
         x = self.stem(x)
-        
-        # Arquitectura generada
-        x = self.architecture(x)
-        
-        return x
-    
+        return self.architecture(x)
+
     def get_architecture_summary(self) -> Dict:
-        """Retorna resumen de la arquitectura generada"""
         if self.architecture is None:
             return {"status": "No architecture generated"}
-        
+
         total_params = sum(p.numel() for p in self.parameters())
         trainable_params = sum(p.numel() for p in self.parameters() if p.requires_grad)
-        
+        cfg = self.architecture_config or {}
         return {
             "total_parameters": total_params,
             "trainable_parameters": trainable_params,
-            "architecture_type": self.architecture_config.get('type', 'unknown') if self.architecture_config else 'unknown',
+            "architecture_type": cfg.get("type", "unknown"),
+            "complexity": cfg.get("complexity", "unknown"),
             "num_layers": len(list(self.architecture.modules())),
             "base_channels": self.base_channels,
             "max_depth": self.max_depth,
         }
-    
+
     def export_architecture(self, path: str):
-        """Exporta la arquitectura generada"""
+        """Exporta el modelo completo (incluyendo stem + architecture + config)."""
         if self.architecture is None:
             raise RuntimeError("No architecture to export")
-        
-        torch.save({
-            'architecture': self.architecture.state_dict(),
-            'config': self.architecture_config,
-            'summary': self.get_architecture_summary()
-        }, path)
-        
-        print(f"✅ Arquitectura exportada: {path}")
+
+        torch.save(
+            {
+                "state_dict": self.state_dict(),
+                "stem_state_dict": self.stem.state_dict(),
+                "architecture_state_dict": self.architecture.state_dict(),
+                "config": self.architecture_config,
+                "summary": self.get_architecture_summary(),
+            },
+            path,
+        )
+        print(f"✅ Arquitectura completa exportada: {path}")
 
 
 # ============================================================================
 # EVOLUTIONARY ARCHITECTURE SEARCH
 # ============================================================================
 
+
 class EvolutionaryArchitectureSearch:
-    """
-    Búsqueda evolutiva de arquitecturas.
-    
-    Evoluciona arquitecturas completas usando algoritmos genéticos.
-    """
-    
+    """Búsqueda evolutiva de arquitecturas con seguimiento correcto del ganador."""
+
     def __init__(
         self,
         population_size: int = 20,
         generations: int = 10,
         mutation_rate: float = 0.3,
-        device: str = 'cuda'
+        base_channels: int = 32,
+        device: str = "cuda",
     ):
-        self.population_size = population_size
-        self.generations = generations
-        self.mutation_rate = mutation_rate
-        self.device = device
-        
+        self.population_size = max(int(population_size), 1)
+        self.generations = max(int(generations), 1)
+        self.mutation_rate = float(mutation_rate)
+        self.base_channels = int(base_channels)
+        self.device = torch.device(device if (device == "cpu" or torch.cuda.is_available()) else "cpu")
+
+        self.population: List[MetaArchitectureGenerator] = []
+        self.fitness_scores: List[Optional[float]] = []
+
+    def initialize_population(self, input_channels: int, num_classes: int):
         self.population = []
         self.fitness_scores = []
-    
-    def initialize_population(self, input_channels: int, num_classes: int):
-        """Inicializa población de arquitecturas"""
-        self.population = []
-        
-        arch_types = ['hybrid', 'deep', 'wide', 'fractal', 'quantum']
-        complexities = ['low', 'medium', 'high']
-        
+
+        arch_types = ["hybrid", "deep", "wide", "fractal", "quantum"]
+        complexities = ["low", "medium"]
+
         for _ in range(self.population_size):
             generator = MetaArchitectureGenerator(
                 input_channels=input_channels,
                 num_classes=num_classes,
-                device=self.device
+                base_channels=self.base_channels,
+                device=str(self.device),
             )
-            
-            # Generar arquitectura aleatoria
             arch_type = random.choice(arch_types)
             complexity = random.choice(complexities)
-            
             generator.generate_architecture(arch_type, complexity)
-            generator.architecture_config = {'type': arch_type, 'complexity': complexity}
-            
             self.population.append(generator)
-        
+            self.fitness_scores.append(None)
+
         print(f"🧬 Población inicializada: {self.population_size} arquitecturas")
-    
-    def evaluate_fitness(self, architecture: MetaArchitectureGenerator, train_loader, val_loader) -> float:
-        """Evalúa fitness de una arquitectura"""
-        # Entrenar brevemente y evaluar
+
+    def evaluate_fitness(
+        self,
+        architecture: MetaArchitectureGenerator,
+        train_loader,
+        val_loader,
+        epochs: int = 3,
+    ) -> float:
         architecture = architecture.to(self.device)
         optimizer = torch.optim.Adam(architecture.parameters(), lr=0.001)
         criterion = nn.CrossEntropyLoss()
-        
-        # Entrenar 5 épocas
+
         architecture.train()
-        for epoch in range(5):
+        for _ in range(epochs):
             for x, y in train_loader:
-                x, y = x.to(self.device), y.to(self.device)
-                
+                x = x.to(self.device)
+                y = y.to(self.device).reshape(-1).long()
+
                 optimizer.zero_grad()
                 out = architecture(x)
                 loss = criterion(out, y)
+                if not torch.isfinite(loss):
+                    return -1e6
                 loss.backward()
                 optimizer.step()
-        
-        # Evaluar
+
         architecture.eval()
         correct = 0
         total = 0
-        
         with torch.no_grad():
             for x, y in val_loader:
-                x, y = x.to(self.device), y.to(self.device)
-                out = architecture(x)
-                pred = out.argmax(1)
+                x = x.to(self.device)
+                y = y.to(self.device).reshape(-1).long()
+                pred = architecture(x).argmax(dim=1)
                 correct += (pred == y).sum().item()
                 total += y.size(0)
-        
-        accuracy = correct / total * 100
-        
-        # Penalizar por complejidad
+
+        accuracy = (100.0 * correct / total) if total > 0 else 0.0
         num_params = sum(p.numel() for p in architecture.parameters())
-        complexity_penalty = num_params / 1e6  # Penalizar millones de parámetros
-        
-        fitness = accuracy - complexity_penalty * 0.1
-        
-        return fitness
-    
-    def evolve(self, train_loader, val_loader, verbose: bool = True):
-        """Evoluciona la población"""
+        complexity_penalty = num_params / 1e6
+        return float(accuracy - complexity_penalty * 0.1)
+
+    def evolve(
+        self,
+        train_loader,
+        val_loader,
+        verbose: bool = True,
+        eval_epochs: int = 3,
+    ) -> MetaArchitectureGenerator:
+        if not self.population:
+            raise RuntimeError("Population is empty. Call initialize_population() first.")
+
+        best_overall: Optional[MetaArchitectureGenerator] = None
+        best_overall_fitness = float("-inf")
+
         for generation in range(self.generations):
             if verbose:
                 print(f"\n🧬 GENERACIÓN {generation + 1}/{self.generations}")
-            
-            # Evaluar fitness
-            self.fitness_scores = []
+
+            # Evaluar solo individuos nuevos (caché para élites evita sesgo por épocas acumuladas)
+            evaluated_scores: List[float] = []
             for i, arch in enumerate(self.population):
-                fitness = self.evaluate_fitness(arch, train_loader, val_loader)
-                self.fitness_scores.append(fitness)
-                
+                cached = self.fitness_scores[i] if i < len(self.fitness_scores) else None
+                if cached is None:
+                    fitness = self.evaluate_fitness(arch, train_loader, val_loader, epochs=eval_epochs)
+                else:
+                    fitness = cached
+                evaluated_scores.append(fitness)
+
+                if fitness > best_overall_fitness:
+                    best_overall_fitness = fitness
+                    best_overall = copy.deepcopy(arch)
+
                 if verbose:
-                    print(f"   Arquitectura {i+1}: Fitness = {fitness:.2f}")
-            
-            # Selección y reproducción
-            # (Implementación simplificada - en producción usar crossover y mutación más sofisticados)
-            
-            # Ordenar por fitness
-            sorted_indices = sorted(range(len(self.fitness_scores)), key=lambda i: self.fitness_scores[i], reverse=True)
-            
-            # Mantener top 50%
-            elite_size = self.population_size // 2
-            elite = [self.population[i] for i in sorted_indices[:elite_size]]
-            
-            # Generar nueva población
-            new_population = elite.copy()
-            
-            # Completar con mutaciones de la elite
+                    print(f"   Arquitectura {i + 1}: Fitness = {fitness:.2f}")
+
+            self.fitness_scores = list(evaluated_scores)
+
+            if generation == self.generations - 1:
+                break
+
+            sorted_indices = sorted(
+                range(len(evaluated_scores)),
+                key=lambda idx: evaluated_scores[idx],
+                reverse=True,
+            )
+
+            elite_size = max(1, self.population_size // 2)
+            elite_pairs: List[Tuple[MetaArchitectureGenerator, float]] = [
+                (self.population[idx], evaluated_scores[idx]) for idx in sorted_indices[:elite_size]
+            ]
+
+            new_population = [pair[0] for pair in elite_pairs]
+            new_scores: List[Optional[float]] = [pair[1] for pair in elite_pairs]
+
             while len(new_population) < self.population_size:
-                parent = random.choice(elite)
-                # Crear mutación (simplificado)
+                parent, _ = random.choice(elite_pairs)
                 child = MetaArchitectureGenerator(
                     input_channels=parent.input_channels,
                     num_classes=parent.num_classes,
-                    device=self.device
+                    base_channels=parent.base_channels,
+                    device=str(self.device),
                 )
-                
-                # Mutar tipo o complejidad
+                parent_cfg = parent.architecture_config or {"type": "hybrid", "complexity": "low"}
+
                 if random.random() < self.mutation_rate:
-                    arch_type = random.choice(['hybrid', 'deep', 'wide', 'fractal', 'quantum'])
+                    arch_type = random.choice(["hybrid", "deep", "wide", "fractal", "quantum"])
                 else:
-                    arch_type = parent.architecture_config['type']
-                
+                    arch_type = parent_cfg["type"]
+
                 if random.random() < self.mutation_rate:
-                    complexity = random.choice(['low', 'medium', 'high'])
+                    complexity = random.choice(["low", "medium"])
                 else:
-                    complexity = parent.architecture_config['complexity']
-                
+                    complexity = parent_cfg["complexity"]
+
                 child.generate_architecture(arch_type, complexity)
-                child.architecture_config = {'type': arch_type, 'complexity': complexity}
-                
                 new_population.append(child)
-            
+                new_scores.append(None)
+
             self.population = new_population
-        
-        # Retornar mejor arquitectura
-        best_idx = self.fitness_scores.index(max(self.fitness_scores))
-        return self.population[best_idx]
+            self.fitness_scores = new_scores
+
+        assert best_overall is not None
+        return best_overall

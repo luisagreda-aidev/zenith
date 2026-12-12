@@ -15,7 +15,7 @@ def print_status(msg, status):
 def test_system():
     print("\n🔬 ZENITH DIAGNOSTIC PROTOCOL")
     print("=============================")
-    
+
     # 1. GPU Check
     if torch.cuda.is_available():
         print_status(f"GPU Detected: {torch.cuda.get_device_name(0)}", "OK")
@@ -32,7 +32,7 @@ def test_system():
         a = torch.randn(4096, 4096).to(device)
         b = torch.randn(4096, 4096).to(device)
         start = time.time()
-        c = torch.matmul(a, b)
+        _ = torch.matmul(a, b)
         torch.cuda.synchronize() if torch.cuda.is_available() else None
         dt = time.time() - start
         print_status(f"Matrix Mult (4k x 4k): {dt*1000:.2f}ms", "OK")

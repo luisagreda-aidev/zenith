@@ -1,0 +1,788 @@
+{
+  "experiment": "clinical_calibration_and_hospital_ood",
+  "ood_modes": [
+    "clean",
+    "gamma_shift",
+    "stain_shift",
+    "optical_blur",
+    "sensor_noise"
+  ],
+  "datasets": [
+    "bloodmnist",
+    "dermamnist",
+    "pathmnist",
+    "octmnist",
+    "organcmnist",
+    "pneumoniamnist"
+  ],
+  "results": {
+    "zenith_medfound_v5_noDR": {
+      "bloodmnist": {
+        "clean": {
+          "auc": 0.9984,
+          "acc": 96.43,
+          "ece": 0.1568,
+          "brier": 0.0882,
+          "nll": 0.261
+        },
+        "gamma_shift": {
+          "auc": 0.9915,
+          "acc": 88.63,
+          "ece": 0.1956,
+          "brier": 0.22,
+          "nll": 0.5132
+        },
+        "stain_shift": {
+          "auc": 0.9831,
+          "acc": 80.5,
+          "ece": 0.2634,
+          "brier": 0.3694,
+          "nll": 0.8397
+        },
+        "optical_blur": {
+          "auc": 0.9977,
+          "acc": 95.21,
+          "ece": 0.1598,
+          "brier": 0.1072,
+          "nll": 0.2945
+        },
+        "sensor_noise": {
+          "auc": 0.9982,
+          "acc": 96.05,
+          "ece": 0.1686,
+          "brier": 0.0989,
+          "nll": 0.2856
+        },
+        "mean_ood_auc": 0.9926,
+        "mean_ood_drop": 0.0058
+      },
+      "dermamnist": {
+        "clean": {
+          "auc": 0.9132,
+          "acc": 74.66,
+          "ece": 0.0654,
+          "brier": 0.3474,
+          "nll": 0.7137
+        },
+        "gamma_shift": {
+          "auc": 0.881,
+          "acc": 71.07,
+          "ece": 0.0447,
+          "brier": 0.3837,
+          "nll": 0.7943
+        },
+        "stain_shift": {
+          "auc": 0.8946,
+          "acc": 71.17,
+          "ece": 0.0638,
+          "brier": 0.3802,
+          "nll": 0.7956
+        },
+        "optical_blur": {
+          "auc": 0.9122,
+          "acc": 74.41,
+          "ece": 0.0609,
+          "brier": 0.3482,
+          "nll": 0.7143
+        },
+        "sensor_noise": {
+          "auc": 0.9139,
+          "acc": 74.31,
+          "ece": 0.0887,
+          "brier": 0.3543,
+          "nll": 0.7296
+        },
+        "mean_ood_auc": 0.9004,
+        "mean_ood_drop": 0.0128
+      },
+      "pathmnist": {
+        "clean": {
+          "auc": 0.9909,
+          "acc": 90.95,
+          "ece": 0.1077,
+          "brier": 0.152,
+          "nll": 0.375
+        },
+        "gamma_shift": {
+          "auc": 0.9856,
+          "acc": 89.16,
+          "ece": 0.1119,
+          "brier": 0.1871,
+          "nll": 0.4456
+        },
+        "stain_shift": {
+          "auc": 0.9779,
+          "acc": 82.16,
+          "ece": 0.0996,
+          "brier": 0.2643,
+          "nll": 0.5847
+        },
+        "optical_blur": {
+          "auc": 0.9806,
+          "acc": 83.94,
+          "ece": 0.1091,
+          "brier": 0.2554,
+          "nll": 0.5616
+        },
+        "sensor_noise": {
+          "auc": 0.9904,
+          "acc": 91.17,
+          "ece": 0.12,
+          "brier": 0.1582,
+          "nll": 0.393
+        },
+        "mean_ood_auc": 0.9836,
+        "mean_ood_drop": 0.0073
+      },
+      "octmnist": {
+        "clean": {
+          "auc": 0.9747,
+          "acc": 78.2,
+          "ece": 0.0487,
+          "brier": 0.3282,
+          "nll": 0.6282
+        },
+        "gamma_shift": {
+          "auc": 0.9815,
+          "acc": 83.9,
+          "ece": 0.111,
+          "brier": 0.2687,
+          "nll": 0.5416
+        },
+        "stain_shift": {
+          "auc": 0.9718,
+          "acc": 78.2,
+          "ece": 0.0796,
+          "brier": 0.3281,
+          "nll": 0.6433
+        },
+        "optical_blur": {
+          "auc": 0.9649,
+          "acc": 72.9,
+          "ece": 0.0448,
+          "brier": 0.3803,
+          "nll": 0.6869
+        },
+        "sensor_noise": {
+          "auc": 0.9619,
+          "acc": 72.3,
+          "ece": 0.0546,
+          "brier": 0.4103,
+          "nll": 0.7722
+        },
+        "mean_ood_auc": 0.97,
+        "mean_ood_drop": 0.0047
+      },
+      "organcmnist": {
+        "clean": {
+          "auc": 0.9943,
+          "acc": 90.4,
+          "ece": 0.1051,
+          "brier": 0.1481,
+          "nll": 0.3707
+        },
+        "gamma_shift": {
+          "auc": 0.9828,
+          "acc": 81.46,
+          "ece": 0.1142,
+          "brier": 0.2749,
+          "nll": 0.6317
+        },
+        "stain_shift": {
+          "auc": 0.9816,
+          "acc": 80.14,
+          "ece": 0.1413,
+          "brier": 0.2996,
+          "nll": 0.696
+        },
+        "optical_blur": {
+          "auc": 0.9939,
+          "acc": 89.9,
+          "ece": 0.1106,
+          "brier": 0.1581,
+          "nll": 0.3892
+        },
+        "sensor_noise": {
+          "auc": 0.9873,
+          "acc": 83.51,
+          "ece": 0.0852,
+          "brier": 0.2287,
+          "nll": 0.5599
+        },
+        "mean_ood_auc": 0.9864,
+        "mean_ood_drop": 0.0079
+      },
+      "pneumoniamnist": {
+        "clean": {
+          "auc": 0.9747,
+          "acc": 88.94,
+          "ece": 0.0373,
+          "brier": 0.1669,
+          "nll": 0.2784
+        },
+        "gamma_shift": {
+          "auc": 0.9705,
+          "acc": 87.34,
+          "ece": 0.0557,
+          "brier": 0.1831,
+          "nll": 0.3033
+        },
+        "stain_shift": {
+          "auc": 0.9597,
+          "acc": 73.24,
+          "ece": 0.1247,
+          "brier": 0.3159,
+          "nll": 0.4603
+        },
+        "optical_blur": {
+          "auc": 0.9743,
+          "acc": 82.21,
+          "ece": 0.0609,
+          "brier": 0.2328,
+          "nll": 0.3555
+        },
+        "sensor_noise": {
+          "auc": 0.9514,
+          "acc": 88.46,
+          "ece": 0.1242,
+          "brier": 0.188,
+          "nll": 0.3313
+        },
+        "mean_ood_auc": 0.964,
+        "mean_ood_drop": 0.0107
+      }
+    },
+    "convnext_medfound_noDR": {
+      "bloodmnist": {
+        "clean": {
+          "auc": 0.9986,
+          "acc": 96.93,
+          "ece": 0.0913,
+          "brier": 0.0588,
+          "nll": 0.1751
+        },
+        "gamma_shift": {
+          "auc": 0.9931,
+          "acc": 90.73,
+          "ece": 0.1013,
+          "brier": 0.1502,
+          "nll": 0.3559
+        },
+        "stain_shift": {
+          "auc": 0.982,
+          "acc": 74.42,
+          "ece": 0.1041,
+          "brier": 0.3705,
+          "nll": 0.8232
+        },
+        "optical_blur": {
+          "auc": 0.9985,
+          "acc": 96.55,
+          "ece": 0.0927,
+          "brier": 0.0638,
+          "nll": 0.1843
+        },
+        "sensor_noise": {
+          "auc": 0.9981,
+          "acc": 96.55,
+          "ece": 0.0923,
+          "brier": 0.0658,
+          "nll": 0.1883
+        },
+        "mean_ood_auc": 0.9929,
+        "mean_ood_drop": 0.0057
+      },
+      "dermamnist": {
+        "clean": {
+          "auc": 0.9088,
+          "acc": 73.92,
+          "ece": 0.0592,
+          "brier": 0.3531,
+          "nll": 0.7239
+        },
+        "gamma_shift": {
+          "auc": 0.8855,
+          "acc": 71.42,
+          "ece": 0.0377,
+          "brier": 0.3824,
+          "nll": 0.7886
+        },
+        "stain_shift": {
+          "auc": 0.8925,
+          "acc": 71.82,
+          "ece": 0.035,
+          "brier": 0.3723,
+          "nll": 0.7708
+        },
+        "optical_blur": {
+          "auc": 0.9068,
+          "acc": 73.67,
+          "ece": 0.043,
+          "brier": 0.3532,
+          "nll": 0.7242
+        },
+        "sensor_noise": {
+          "auc": 0.9058,
+          "acc": 73.32,
+          "ece": 0.0875,
+          "brier": 0.3639,
+          "nll": 0.7535
+        },
+        "mean_ood_auc": 0.8977,
+        "mean_ood_drop": 0.0111
+      },
+      "pathmnist": {
+        "clean": {
+          "auc": 0.9932,
+          "acc": 91.64,
+          "ece": 0.0901,
+          "brier": 0.1389,
+          "nll": 0.3324
+        },
+        "gamma_shift": {
+          "auc": 0.987,
+          "acc": 86.49,
+          "ece": 0.0665,
+          "brier": 0.1973,
+          "nll": 0.4632
+        },
+        "stain_shift": {
+          "auc": 0.9857,
+          "acc": 87.58,
+          "ece": 0.0791,
+          "brier": 0.1915,
+          "nll": 0.4365
+        },
+        "optical_blur": {
+          "auc": 0.9909,
+          "acc": 89.51,
+          "ece": 0.1015,
+          "brier": 0.1715,
+          "nll": 0.3961
+        },
+        "sensor_noise": {
+          "auc": 0.9919,
+          "acc": 90.89,
+          "ece": 0.0929,
+          "brier": 0.1503,
+          "nll": 0.356
+        },
+        "mean_ood_auc": 0.9889,
+        "mean_ood_drop": 0.0043
+      },
+      "octmnist": {
+        "clean": {
+          "auc": 0.9747,
+          "acc": 75.8,
+          "ece": 0.0402,
+          "brier": 0.3426,
+          "nll": 0.6425
+        },
+        "gamma_shift": {
+          "auc": 0.9765,
+          "acc": 81.7,
+          "ece": 0.0515,
+          "brier": 0.2795,
+          "nll": 0.5473
+        },
+        "stain_shift": {
+          "auc": 0.9698,
+          "acc": 73.2,
+          "ece": 0.0427,
+          "brier": 0.368,
+          "nll": 0.6697
+        },
+        "optical_blur": {
+          "auc": 0.9565,
+          "acc": 75.1,
+          "ece": 0.0286,
+          "brier": 0.3511,
+          "nll": 0.6376
+        },
+        "sensor_noise": {
+          "auc": 0.9639,
+          "acc": 69.7,
+          "ece": 0.0831,
+          "brier": 0.4147,
+          "nll": 0.7641
+        },
+        "mean_ood_auc": 0.9667,
+        "mean_ood_drop": 0.008
+      },
+      "organcmnist": {
+        "clean": {
+          "auc": 0.9958,
+          "acc": 91.8,
+          "ece": 0.0881,
+          "brier": 0.1225,
+          "nll": 0.3072
+        },
+        "gamma_shift": {
+          "auc": 0.988,
+          "acc": 84.76,
+          "ece": 0.0893,
+          "brier": 0.2265,
+          "nll": 0.5135
+        },
+        "stain_shift": {
+          "auc": 0.9883,
+          "acc": 84.76,
+          "ece": 0.1228,
+          "brier": 0.2382,
+          "nll": 0.5473
+        },
+        "optical_blur": {
+          "auc": 0.9959,
+          "acc": 92.55,
+          "ece": 0.0994,
+          "brier": 0.1181,
+          "nll": 0.3005
+        },
+        "sensor_noise": {
+          "auc": 0.9931,
+          "acc": 88.39,
+          "ece": 0.0791,
+          "brier": 0.1678,
+          "nll": 0.4102
+        },
+        "mean_ood_auc": 0.9913,
+        "mean_ood_drop": 0.0045
+      },
+      "pneumoniamnist": {
+        "clean": {
+          "auc": 0.974,
+          "acc": 91.67,
+          "ece": 0.0368,
+          "brier": 0.1318,
+          "nll": 0.2326
+        },
+        "gamma_shift": {
+          "auc": 0.9742,
+          "acc": 91.19,
+          "ece": 0.0421,
+          "brier": 0.1392,
+          "nll": 0.2459
+        },
+        "stain_shift": {
+          "auc": 0.965,
+          "acc": 80.13,
+          "ece": 0.0619,
+          "brier": 0.2645,
+          "nll": 0.404
+        },
+        "optical_blur": {
+          "auc": 0.9765,
+          "acc": 91.19,
+          "ece": 0.0363,
+          "brier": 0.1281,
+          "nll": 0.2276
+        },
+        "sensor_noise": {
+          "auc": 0.9752,
+          "acc": 90.06,
+          "ece": 0.0277,
+          "brier": 0.1484,
+          "nll": 0.2517
+        },
+        "mean_ood_auc": 0.9727,
+        "mean_ood_drop": 0.0013
+      }
+    },
+    "zenith_medfound_v55_DomainRand": {
+      "bloodmnist": {
+        "clean": {
+          "auc": 0.9987,
+          "acc": 97.54,
+          "ece": 0.0883,
+          "brier": 0.0515,
+          "nll": 0.1582
+        },
+        "gamma_shift": {
+          "auc": 0.9982,
+          "acc": 96.49,
+          "ece": 0.1072,
+          "brier": 0.0713,
+          "nll": 0.2035
+        },
+        "stain_shift": {
+          "auc": 0.9986,
+          "acc": 97.16,
+          "ece": 0.101,
+          "brier": 0.0583,
+          "nll": 0.1786
+        },
+        "optical_blur": {
+          "auc": 0.9986,
+          "acc": 97.05,
+          "ece": 0.0981,
+          "brier": 0.0614,
+          "nll": 0.1803
+        },
+        "sensor_noise": {
+          "auc": 0.9986,
+          "acc": 97.28,
+          "ece": 0.0972,
+          "brier": 0.057,
+          "nll": 0.1739
+        },
+        "mean_ood_auc": 0.9985,
+        "mean_ood_drop": 0.0002
+      },
+      "dermamnist": {
+        "clean": {
+          "auc": 0.9202,
+          "acc": 75.11,
+          "ece": 0.0718,
+          "brier": 0.342,
+          "nll": 0.7047
+        },
+        "gamma_shift": {
+          "auc": 0.8938,
+          "acc": 72.87,
+          "ece": 0.0476,
+          "brier": 0.3704,
+          "nll": 0.7659
+        },
+        "stain_shift": {
+          "auc": 0.9082,
+          "acc": 74.06,
+          "ece": 0.0646,
+          "brier": 0.3559,
+          "nll": 0.7383
+        },
+        "optical_blur": {
+          "auc": 0.9192,
+          "acc": 74.61,
+          "ece": 0.0537,
+          "brier": 0.3448,
+          "nll": 0.7087
+        },
+        "sensor_noise": {
+          "auc": 0.915,
+          "acc": 75.21,
+          "ece": 0.1163,
+          "brier": 0.3557,
+          "nll": 0.7415
+        },
+        "mean_ood_auc": 0.9091,
+        "mean_ood_drop": 0.0111
+      },
+      "pathmnist": {
+        "clean": {
+          "auc": 0.9971,
+          "acc": 94.6,
+          "ece": 0.1069,
+          "brier": 0.0995,
+          "nll": 0.258
+        },
+        "gamma_shift": {
+          "auc": 0.9962,
+          "acc": 93.68,
+          "ece": 0.1142,
+          "brier": 0.1159,
+          "nll": 0.2919
+        },
+        "stain_shift": {
+          "auc": 0.9962,
+          "acc": 93.37,
+          "ece": 0.1143,
+          "brier": 0.1196,
+          "nll": 0.2963
+        },
+        "optical_blur": {
+          "auc": 0.9916,
+          "acc": 90.74,
+          "ece": 0.0979,
+          "brier": 0.1544,
+          "nll": 0.3555
+        },
+        "sensor_noise": {
+          "auc": 0.9964,
+          "acc": 93.15,
+          "ece": 0.1068,
+          "brier": 0.1178,
+          "nll": 0.2885
+        },
+        "mean_ood_auc": 0.9951,
+        "mean_ood_drop": 0.002
+      },
+      "octmnist": {
+        "clean": {
+          "auc": 0.982,
+          "acc": 83.6,
+          "ece": 0.0413,
+          "brier": 0.2552,
+          "nll": 0.5078
+        },
+        "gamma_shift": {
+          "auc": 0.9852,
+          "acc": 85.2,
+          "ece": 0.0583,
+          "brier": 0.2125,
+          "nll": 0.4333
+        },
+        "stain_shift": {
+          "auc": 0.982,
+          "acc": 81.6,
+          "ece": 0.0372,
+          "brier": 0.2673,
+          "nll": 0.527
+        },
+        "optical_blur": {
+          "auc": 0.9696,
+          "acc": 79.1,
+          "ece": 0.0389,
+          "brier": 0.307,
+          "nll": 0.5795
+        },
+        "sensor_noise": {
+          "auc": 0.9807,
+          "acc": 81.9,
+          "ece": 0.0343,
+          "brier": 0.2764,
+          "nll": 0.5434
+        },
+        "mean_ood_auc": 0.9794,
+        "mean_ood_drop": 0.0026
+      },
+      "organcmnist": {
+        "clean": {
+          "auc": 0.996,
+          "acc": 91.65,
+          "ece": 0.0894,
+          "brier": 0.1272,
+          "nll": 0.3194
+        },
+        "gamma_shift": {
+          "auc": 0.9927,
+          "acc": 88.23,
+          "ece": 0.1109,
+          "brier": 0.1811,
+          "nll": 0.432
+        },
+        "stain_shift": {
+          "auc": 0.9956,
+          "acc": 91.52,
+          "ece": 0.0925,
+          "brier": 0.1315,
+          "nll": 0.3284
+        },
+        "optical_blur": {
+          "auc": 0.9961,
+          "acc": 92.28,
+          "ece": 0.0995,
+          "brier": 0.1241,
+          "nll": 0.3127
+        },
+        "sensor_noise": {
+          "auc": 0.994,
+          "acc": 88.92,
+          "ece": 0.0835,
+          "brier": 0.159,
+          "nll": 0.3953
+        },
+        "mean_ood_auc": 0.9946,
+        "mean_ood_drop": 0.0014
+      },
+      "pneumoniamnist": {
+        "clean": {
+          "auc": 0.9761,
+          "acc": 92.15,
+          "ece": 0.061,
+          "brier": 0.122,
+          "nll": 0.2216
+        },
+        "gamma_shift": {
+          "auc": 0.9783,
+          "acc": 92.95,
+          "ece": 0.0699,
+          "brier": 0.1193,
+          "nll": 0.2207
+        },
+        "stain_shift": {
+          "auc": 0.9742,
+          "acc": 91.51,
+          "ece": 0.0631,
+          "brier": 0.1245,
+          "nll": 0.226
+        },
+        "optical_blur": {
+          "auc": 0.978,
+          "acc": 91.51,
+          "ece": 0.0525,
+          "brier": 0.1216,
+          "nll": 0.2172
+        },
+        "sensor_noise": {
+          "auc": 0.9757,
+          "acc": 92.47,
+          "ece": 0.0693,
+          "brier": 0.1219,
+          "nll": 0.2269
+        },
+        "mean_ood_auc": 0.9766,
+        "mean_ood_drop": -0.0005
+      }
+    }
+  },
+  "summary_by_model": {
+    "zenith_medfound_v5_noDR": {
+      "mean_clean_auc": 0.9744,
+      "mean_clean_ece": 0.0868,
+      "mean_clean_brier": 0.2051,
+      "mean_gamma_shift_auc": 0.9655,
+      "mean_gamma_shift_ece": 0.1055,
+      "mean_gamma_shift_brier": 0.2529,
+      "mean_stain_shift_auc": 0.9615,
+      "mean_stain_shift_ece": 0.1287,
+      "mean_stain_shift_brier": 0.3262,
+      "mean_optical_blur_auc": 0.9706,
+      "mean_optical_blur_ece": 0.091,
+      "mean_optical_blur_brier": 0.247,
+      "mean_sensor_noise_auc": 0.9672,
+      "mean_sensor_noise_ece": 0.1069,
+      "mean_sensor_noise_brier": 0.2397,
+      "mean_all_ood_auc": 0.9662,
+      "mean_ood_drop": 0.0082
+    },
+    "convnext_medfound_noDR": {
+      "mean_clean_auc": 0.9742,
+      "mean_clean_ece": 0.0676,
+      "mean_clean_brier": 0.1913,
+      "mean_gamma_shift_auc": 0.9674,
+      "mean_gamma_shift_ece": 0.0647,
+      "mean_gamma_shift_brier": 0.2292,
+      "mean_stain_shift_auc": 0.9639,
+      "mean_stain_shift_ece": 0.0743,
+      "mean_stain_shift_brier": 0.3008,
+      "mean_optical_blur_auc": 0.9708,
+      "mean_optical_blur_ece": 0.0669,
+      "mean_optical_blur_brier": 0.1976,
+      "mean_sensor_noise_auc": 0.9713,
+      "mean_sensor_noise_ece": 0.0771,
+      "mean_sensor_noise_brier": 0.2185,
+      "mean_all_ood_auc": 0.9684,
+      "mean_ood_drop": 0.0058
+    },
+    "zenith_medfound_v55_DomainRand": {
+      "mean_clean_auc": 0.9783,
+      "mean_clean_ece": 0.0765,
+      "mean_clean_brier": 0.1662,
+      "mean_gamma_shift_auc": 0.9741,
+      "mean_gamma_shift_ece": 0.0847,
+      "mean_gamma_shift_brier": 0.1784,
+      "mean_stain_shift_auc": 0.9758,
+      "mean_stain_shift_ece": 0.0788,
+      "mean_stain_shift_brier": 0.1762,
+      "mean_optical_blur_auc": 0.9755,
+      "mean_optical_blur_ece": 0.0734,
+      "mean_optical_blur_brier": 0.1855,
+      "mean_sensor_noise_auc": 0.9767,
+      "mean_sensor_noise_ece": 0.0846,
+      "mean_sensor_noise_brier": 0.1813,
+      "mean_all_ood_auc": 0.9756,
+      "mean_ood_drop": 0.0028
+    }
+  },
+  "updated_at": "2026-12-12T04:48:56.117093+00:00"
+}

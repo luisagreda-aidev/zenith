@@ -1,0 +1,218 @@
+{
+  "experiment": "clinical_fewshot_1_5_10pct",
+  "note": "dermamnist and pathmnist complete across 1%/5%/10%; octmnist completed at 1% prior to Vast.ai budget cutoff.",
+  "datasets": {
+    "dermamnist": {
+      "n_train_full": 7007,
+      "fractions": {
+        "1pct": {
+          "n_labels": 71,
+          "models": {
+            "zenith_v5_scratch": {
+              "test_auc": 0.7367,
+              "test_acc": 65.79,
+              "best_val_auc": 0.7553,
+              "seconds": 41.1
+            },
+            "convnext_251k_scratch": {
+              "test_auc": 0.6446,
+              "test_acc": 66.93,
+              "best_val_auc": 0.6271,
+              "seconds": 14.5
+            },
+            "zenith_medfound_v5": {
+              "test_auc": 0.9181,
+              "test_acc": 74.66,
+              "best_val_auc": 0.9309,
+              "seconds": 23.2
+            },
+            "convnext_medfound_251k": {
+              "test_auc": 0.9097,
+              "test_acc": 74.01,
+              "best_val_auc": 0.9176,
+              "seconds": 10.5
+            }
+          }
+        },
+        "5pct": {
+          "n_labels": 350,
+          "models": {
+            "zenith_v5_scratch": {
+              "test_auc": 0.8434,
+              "test_acc": 68.18,
+              "best_val_auc": 0.8519,
+              "seconds": 38.3
+            },
+            "convnext_251k_scratch": {
+              "test_auc": 0.8007,
+              "test_acc": 67.18,
+              "best_val_auc": 0.811,
+              "seconds": 9.1
+            },
+            "zenith_medfound_v5": {
+              "test_auc": 0.9166,
+              "test_acc": 74.86,
+              "best_val_auc": 0.93,
+              "seconds": 29.6
+            },
+            "convnext_medfound_251k": {
+              "test_auc": 0.9102,
+              "test_acc": 74.51,
+              "best_val_auc": 0.9161,
+              "seconds": 7.4
+            }
+          }
+        },
+        "10pct": {
+          "n_labels": 701,
+          "models": {
+            "zenith_v5_scratch": {
+              "test_auc": 0.846,
+              "test_acc": 67.83,
+              "best_val_auc": 0.8575,
+              "seconds": 43.1
+            },
+            "convnext_251k_scratch": {
+              "test_auc": 0.7997,
+              "test_acc": 66.53,
+              "best_val_auc": 0.8156,
+              "seconds": 9.7
+            },
+            "zenith_medfound_v5": {
+              "test_auc": 0.9157,
+              "test_acc": 74.71,
+              "best_val_auc": 0.93,
+              "seconds": 34.7
+            },
+            "convnext_medfound_251k": {
+              "test_auc": 0.91,
+              "test_acc": 74.56,
+              "best_val_auc": 0.916,
+              "seconds": 8.8
+            }
+          }
+        }
+      }
+    },
+    "pathmnist": {
+      "n_train_full": 89996,
+      "fractions": {
+        "1pct": {
+          "n_labels": 901,
+          "models": {
+            "zenith_v5_scratch": {
+              "test_auc": 0.9805,
+              "test_acc": 83.37,
+              "best_val_auc": 0.9832,
+              "seconds": 189.3
+            },
+            "convnext_251k_scratch": {
+              "test_auc": 0.9779,
+              "test_acc": 84.5,
+              "best_val_auc": 0.9894,
+              "seconds": 49.9
+            },
+            "zenith_medfound_v5": {
+              "test_auc": 0.9926,
+              "test_acc": 91.11,
+              "best_val_auc": 0.9973,
+              "seconds": 235.4
+            },
+            "convnext_medfound_251k": {
+              "test_auc": 0.9926,
+              "test_acc": 92.12,
+              "best_val_auc": 0.9979,
+              "seconds": 58.9
+            }
+          }
+        },
+        "5pct": {
+          "n_labels": 4500,
+          "models": {
+            "zenith_v5_scratch": {
+              "test_auc": 0.9909,
+              "test_acc": 90.97,
+              "best_val_auc": 0.9973,
+              "seconds": 375.0
+            },
+            "convnext_251k_scratch": {
+              "test_auc": 0.9866,
+              "test_acc": 89.72,
+              "best_val_auc": 0.9976,
+              "seconds": 121.2
+            },
+            "zenith_medfound_v5": {
+              "test_auc": 0.9909,
+              "test_acc": 91.88,
+              "best_val_auc": 0.9981,
+              "seconds": 406.6
+            },
+            "convnext_medfound_251k": {
+              "test_auc": 0.9928,
+              "test_acc": 93.19,
+              "best_val_auc": 0.9984,
+              "seconds": 97.5
+            }
+          }
+        },
+        "10pct": {
+          "n_labels": 9000,
+          "models": {
+            "zenith_v5_scratch": {
+              "test_auc": 0.9907,
+              "test_acc": 92.02,
+              "best_val_auc": 0.9983,
+              "seconds": 497.1
+            },
+            "convnext_251k_scratch": {
+              "test_auc": 0.9879,
+              "test_acc": 89.4,
+              "best_val_auc": 0.9985,
+              "seconds": 99.0
+            },
+            "zenith_medfound_v5": {
+              "test_auc": 0.9924,
+              "test_acc": 91.49,
+              "best_val_auc": 0.9986,
+              "seconds": 387.3
+            },
+            "convnext_medfound_251k": {
+              "test_auc": 0.9932,
+              "test_acc": 91.95,
+              "best_val_auc": 0.9987,
+              "seconds": 86.3
+            }
+          }
+        }
+      }
+    },
+    "octmnist": {
+      "n_train_full": 97477,
+      "fractions": {
+        "1pct": {
+          "n_labels": 975,
+          "models": {
+            "zenith_v5_scratch": {
+              "test_auc": 0.9487,
+              "test_acc": 64.1,
+              "best_val_auc": 0.9439,
+              "seconds": 191.7
+            },
+            "convnext_251k_scratch": {
+              "test_auc": 0.8477,
+              "test_acc": 49.4,
+              "best_val_auc": 0.8592,
+              "seconds": 46.7
+            },
+            "zenith_medfound_v5": {
+              "test_auc": 0.978,
+              "test_acc": 78.2,
+              "best_val_auc": 0.9812,
+              "seconds": 185.7
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -10,11 +10,11 @@ Componentes:
 
 Uso:
     from zenith_core.experimental.meta_architecture import MetaArchitectureGenerator
-    
+
     # Generar arquitectura revolucionaria
     generator = MetaArchitectureGenerator(input_channels=3, num_classes=10)
     architecture = generator.generate_architecture(architecture_type='hybrid', complexity='high')
-    
+
     # Usar arquitectura
     output = generator(input_tensor)
 
@@ -55,7 +55,7 @@ __all__ = [
     'RecursiveNeuron',
     'CapsuleNeuron',
     'create_meta_neuron',
-    
+
     # Meta-Blocks
     'AdaptiveResidualBlock',
     'DynamicDenseBlock',
@@ -64,7 +64,7 @@ __all__ = [
     'FractalBlock',
     'QuantumSuperpositionBlock',
     'create_meta_block',
-    
+
     # Generators
     'MetaArchitectureGenerator',
     'EvolutionaryArchitectureSearch',

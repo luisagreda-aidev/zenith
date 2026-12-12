@@ -1,0 +1,22 @@
+{
+  "dataset": "tissuemnist",
+  "phase": "finetune:zenith_v5_multigrid(s42)",
+  "resolution": 224,
+  "epoch": 8,
+  "total_epochs": 24,
+  "params": 297327,
+  "compression_vs_medvitv2l": 547.9,
+  "val_auc": 0.9133,
+  "best_val_auc": 0.9133,
+  "val_curve": [
+    0.8884,
+    0.902,
+    0.9103,
+    0.9133
+  ],
+  "r50_224_auc": 0.932,
+  "off_best_auc": 0.941,
+  "sota_auc": 0.943,
+  "sota_acc": 74.9,
+  "updated_at": "04:32:17"
+}

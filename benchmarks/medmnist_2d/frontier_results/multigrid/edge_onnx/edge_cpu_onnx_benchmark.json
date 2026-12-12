@@ -1,0 +1,85 @@
+{
+  "dataset": "bloodmnist",
+  "resolution": 224,
+  "params": 297327,
+  "effective_eval_depth": 15,
+  "host_platform": "Windows-11-10.0.26300-SP0",
+  "host_cpu": "Intel64 Family 6 Model 186 Stepping 3, GenuineIntel",
+  "logical_cores": 12,
+  "onnx_version": "1.23.2",
+  "onnxruntime_version": "1.32.0",
+  "artifacts": {
+    "fp32_onnx_path": "benchmarks/medmnist_2d/frontier_results/multigrid/edge_onnx\\zenith_medfound_v5_bloodmnist_224_fp32.onnx",
+    "fp32_size_kb": 2398.5,
+    "fp32_weights_kb": 1152.9,
+    "int8_dyn_size_kb": 2375.1,
+    "int8_dyn_weights_kb": 317.0,
+    "int8_dyn_gzip_kb": 470.5,
+    "int8_qdq_size_kb": 2478.5,
+    "int8_qdq_weights_kb": 353.0,
+    "int8_qdq_gzip_kb": 486.1,
+    "best_int8_path": "benchmarks/medmnist_2d/frontier_results/multigrid/edge_onnx\\zenith_medfound_v5_bloodmnist_224_int8_dyn.onnx",
+    "best_int8_size_kb": 2375.1,
+    "best_int8_weights_kb": 317.0,
+    "best_int8_gzip_kb": 470.5,
+    "compression_vs_medvitv2l_fp32_disk": 267.9,
+    "compression_vs_medvitv2l_fp32_ota_gzip": 1352.3
+  },
+  "fidelity_vs_pytorch_fp32": {
+    "onnx_fp32_max_abs_diff": 1.287e-05,
+    "onnx_fp32_cosine_sim": 1.0,
+    "onnx_fp32_top1_agreement_pct": 100.0,
+    "onnx_int8_cosine_sim": 0.997726,
+    "onnx_int8_top1_agreement_pct": 93.75
+  },
+  "cpu_latency_224x224": {
+    "pytorch_fp32_b1": {
+      "batch_size": 1,
+      "mean_batch_ms": 79.87,
+      "p50_batch_ms": 80.74,
+      "p95_batch_ms": 94.71,
+      "ms_per_img": 79.87,
+      "fps": 12.52
+    },
+    "pytorch_fp32_b8": {
+      "batch_size": 8,
+      "mean_batch_ms": 326.78,
+      "p50_batch_ms": 329.03,
+      "p95_batch_ms": 337.96,
+      "ms_per_img": 40.85,
+      "fps": 24.48
+    },
+    "ort_fp32_b1": {
+      "batch_size": 1,
+      "mean_batch_ms": 32.33,
+      "p50_batch_ms": 31.78,
+      "p95_batch_ms": 37.51,
+      "ms_per_img": 32.33,
+      "fps": 30.93
+    },
+    "ort_fp32_b8": {
+      "batch_size": 8,
+      "mean_batch_ms": 224.94,
+      "p50_batch_ms": 225.19,
+      "p95_batch_ms": 244.42,
+      "ms_per_img": 28.12,
+      "fps": 35.56
+    },
+    "ort_int8_b1": {
+      "batch_size": 1,
+      "mean_batch_ms": 45.38,
+      "p50_batch_ms": 45.92,
+      "p95_batch_ms": 52.49,
+      "ms_per_img": 45.38,
+      "fps": 22.04
+    },
+    "ort_int8_b8": {
+      "batch_size": 8,
+      "mean_batch_ms": 345.48,
+      "p50_batch_ms": 348.09,
+      "p95_batch_ms": 364.62,
+      "ms_per_img": 43.19,
+      "fps": 23.16
+    }
+  }
+}

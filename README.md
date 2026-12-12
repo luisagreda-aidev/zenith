@@ -1,231 +1,190 @@
-# 🌌 Project ZENITH: The Event Horizon of Artificial Intelligence
-### *Multi-Paradigm Cognitive Architecture (AMD ROCm Native)*
+# Zenith-MedFound
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Hardware](https://img.shields.io/badge/Hardware-AMD%20MI300X%20%7C%20ROCm%206.0%2B-red)](https://www.amd.com/)
-[![Framework](https://img.shields.io/badge/Framework-PyTorch%20Zenith%20Core-blue)](https://pytorch.org/)
-[![Author](https://img.shields.io/badge/Architect-Luis%20Agreda-purple)](https://www.linkedin.com/in/luis-agreda-artificial-intelligence-engineer)
+### Formally Verified Multigrid Pretraining and Algebraic Neural Cells for 500× Compressed Real-Time Edge Medical Diagnostics
 
----
+[![License: MIT](https://img.shields.io/badge/License-MIT-0f172a.svg)](LICENSE)
+[![Lean 4 Verified](https://img.shields.io/badge/Lean%204-66%20Theorems%20%7C%200%20sorry-059669.svg)](formal_lean/ZenithMath/Verification.lean)
+[![MedMNIST+ 224x224](https://img.shields.io/badge/MedMNIST%2B%20224%C2%B2-12%2F12%20Official%20Test-7c3aed.svg)](paper/ZENITH_MEDFOUND_TECHNICAL_REPORT.md)
+[![Edge CPU ONNX](https://img.shields.io/badge/Edge%20CPU%20ONNX-30.9%20FPS%20%7C%20317%20KB%20INT8-0284c7.svg)](benchmarks/medmnist_2d/frontier_results/multigrid/edge_onnx/edge_cpu_onnx_benchmark.json)
+[![Python 3.11+](https://img.shields.io/badge/PyTorch-Triton%20%2B%20ONNX-1e293b.svg)](zenith_core/frontier/multigrid_v5.py)
 
-## **🇬🇧 English Version**
-
-### **📜 Mission**
-ZENITH represents the culmination of advanced neural research ("Project HOPE" & "Research Zenith"). It is a **Monolithic Research System** designed to transcend standard Deep Learning limitations. By fusing **Genetic Algorithms**, **Liquid Time-Constant Networks**, and **Omni-Adaptive Neurons**, ZENITH eliminates the reliance on static activation functions (like ReLU) and creates architectures that "think" about how to process information at a synaptic level.
-
-**This system is engineered explicitly for High-Performance Computing (HPC) on AMD Instinct™ MI300X accelerators (192GB VRAM), utilizing the full power of the ROCm ecosystem.**
-
-### **🧠 The Zenith Core Architecture**
-The system is built upon `zenith_core`, a library of exotic mathematical primitives:
-
-1.  **Omni-Neuron V2 (The Cognitive Router):**
-    *   A meta-layer that dynamically selects between Linear, Sinusoidal (Periodic), and Charbonnier (Energy) activation functions based on global context.
-    *   It treats activation functions as "tools" rather than static rules.
-2.  **SRAU / Charbonnier Units:**
-    *   A differentiable approximation of the absolute value ($$\sqrt{x^2 + \epsilon^2}$$) discovered by our evolutionary algorithms (OMEGA) to perfectly capture edge energy without singularities.
-3.  **Liquid Context Awareness:**
-    *   Dynamic routing based on input statistics (Mean/Variance) to adapt to signal noise ratios (SNR) in real-time.
-4.  **Genetic Foundations:**
-    *   Architectures derived from symbolic regression trees and evolutionary pressure.
-
-### **🛠 Technical Specifications**
-*   **Optimization:** Optuna (TPE Sampler) for hyperparameter evolution.
-*   **Precision:** Mixed Precision (AMP) optimized for AMD CDNA3 architecture.
-*   **Telemetry:** Sovereign Logging System (JSON-based audit trails).
-*   **No-ReLU Policy:** We demonstrate that static rectification is obsolete.
-
-### **🚀 Installation (AMD ROCm)**
-
-```bash
-# 1. Clone the Zenith Monorepo
-git clone https://github.com/luisagreda-aidev/zenith.git
-cd zenith
-
-# 2. Install PyTorch for ROCm (Critical for MI300X)
-pip3 install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/rocm6.0
-
-# 3. Install Zenith Dependencies
-pip install -r requirements.txt
-```
-
-### **🧪 Usage: MedMNIST 2D Benchmark**
-
-To run the ZenithNet-2D architecture on medical datasets:
-
-```bash
-# Run the full audit and training cycle
-python3 benchmarks/medmnist_2d/main.py --dataset pathmnist --epochs 50 --batch_size 256
-```
-
-### **🧬 NEW: Experimental Laboratory (AutoML)**
-
-Zenith now includes an **Experimental Laboratory** for automatic neuron discovery:
-
-```bash
-# Run interactive demo
-python3 examples/neuron_lab_demo.py
-```
-
-**Features:**
-- 🧬 **Genetic Algorithms**: Evolve new activation functions (23 operators)
-- 🔬 **Neural Architecture Search**: DARTS, ENAS, Random Search
-- 📊 **Benchmark Suite**: 6 standardized tests
-- 📚 **Neuron Registry**: Track and compare discoveries
-- ✅ **100% Compatible**: Drop-in replacement for OmniNeuron
-- 🚀 **70+ TFLOPS**: Optimized for AMD MI300X
-
-**Quick Start:**
-```python
-from zenith_core.experimental import NeuronLaboratory
-
-# Initialize lab
-lab = NeuronLaboratory(device='cuda')
-
-# Discover new neuron
-result = lab.discover_genetic(
-    population_size=50,
-    generations=20,
-    auto_register=True
-)
-
-print(f"Formula: {result['formula']}")
-print(f"Score: {result['benchmark_results']['aggregate_score']:.2f}/100")
-
-# View leaderboard
-lab.get_leaderboard(n=10)
-```
-
-**Documentation:**
-- 📖 [Complete Guide](docs/EXPERIMENTAL_LAB.md)
-- ✅ [Certification](docs/CERTIFICATION.md)
-- 🎯 [Examples](examples/neuron_lab_demo.py)
-
-**Test Results:**
-- ✅ System Tests: 7/7 PASSED (100%)
-- ✅ Integration Tests: 8/8 PASSED (100%)
-- ✅ GPU Utilization: 71.99 TFLOPS
-- ✅ Mixed Precision: 42,500 samples/sec
-
-### **🚀 NEW: Meta-Architecture System (Revolutionary)**
-
-Zenith now includes a **Meta-Architecture System** for generating revolutionary neural networks:
-
-```bash
-# Run interactive demo
-python3 examples/meta_architecture_demo.py
-```
-
-**Revolutionary Features:**
-- 🧬 **Meta-Neurons**: Liquid (ODEs), Hyper, Attention, Memory, Recursive, Capsule
-- 🏗️ **Meta-Blocks**: Adaptive Residual, Dynamic Dense, Neural ODE, Adaptive Depth, Fractal, Quantum
-- 🎯 **Architecture Generator**: Creates complete networks (Hybrid, Deep, Wide, Fractal, Quantum)
-- 🔄 **Evolutionary Search**: Automatically finds optimal architectures
-- ∞ **Infinite Depth**: Neural ODEs for continuous depth
-- 🧠 **Memory & State**: External memory and internal state
-- 🌀 **Dynamic Topology**: Architecture evolves during training
-
-**Quick Start:**
-```python
-from zenith_core.experimental.meta_architecture import MetaArchitectureGenerator
-
-# Generate revolutionary architecture
-generator = MetaArchitectureGenerator(input_channels=3, num_classes=10)
-architecture = generator.generate_architecture(
-    architecture_type='hybrid',  # hybrid, deep, wide, fractal, quantum
-    complexity='high'            # low, medium, high, extreme
-)
-
-# Use architecture
-output = generator(input_tensor)
-
-print(f"Parameters: {generator.get_architecture_summary()['total_parameters']:,}")
-```
-
-**Documentation:**
-- 📖 [Complete Guide](docs/META_ARCHITECTURE.md)
-- 🎯 [Examples](examples/meta_architecture_demo.py)
-
-**Advantages:**
-- 🚀 **10-100x deeper** networks without degradation
-- ⚡ **Adapts in seconds** to new tasks
-- 🎯 **Auto-optimizes** structure
-- 💾 **Memory & state** for complex reasoning
-- 🌐 **Generalizes better** with less data
+**Technical Report / Paper Draft:** [`paper/ZENITH_MEDFOUND_TECHNICAL_REPORT.md`](paper/ZENITH_MEDFOUND_TECHNICAL_REPORT.md)
 
 ---
 
-### **👤 Author & Architect**
-**Luis Agreda**
-*Artificial Intelligence Engineer & AI Architect*
+## Overview
 
-*   **Email:** [luisagreda.ai@gmail.com](mailto:luisagreda.ai@gmail.com)
-*   **LinkedIn:** [Luis Agreda](https://www.linkedin.com/in/luis-agreda-artificial-intelligence-engineer)
+**Zenith-MedFound** demonstrates that sub-megabyte neural architectures—**132× to 648× smaller** than `162.9M`-parameter medical Vision Transformers (`MedViTV2-L`)—can rival or surpass state-of-the-art clinical accuracy across all **12 MedMNIST+ (`224×224`) modalities**, run in real time on a standard laptop CPU without a GPU, and carry machine-checked mathematical guarantees in **Lean 4**.
 
-### **💰 Support the Research**
-If this architecture aids your scientific breakthroughs or you wish to support the development of Sovereign AI, donations are welcomed. Please contact me via email for details.
+The framework combines four tightly integrated engineering and research components:
+
+1. **Progressive 4-Resolution Multigrid Foundation Pretraining (`MedFound`):** Jointly pretrains a single shared compact backbone across **100% of the official `train` splits of all 12 MedMNIST+ datasets (`518,175` clinical images)** through a `28² → 64² → 128² → 224²` curriculum with zero `val` or `test` leakage.
+2. **Zenith Frontier v5 / v5.5 Looped Algebraic Cells:** A resolution-continuous 4-stage operator architecture combining Dihedral $D_4$ group equivariance, Anisotropic PDE diffusion, Clifford $Cl(2,0)$ geometric rotors, exact zero-unfold Tropical morphology (`max_diff = 0.00e+00`), SelectiveScan2D, Kuramoto $S^1$ phase oscillators, FastWeightDelta associative memory, weight-tied looped recurrent depth (`15` effective eval layers), and bounded stain/gamma domain randomization.
+3. **Formal Mathematical Certification (Lean 4.36.0):** **66 machine-checked theorems** (`0 sorry`, `0 custom axioms`) certifying singularity freedom, Lyapunov trajectory boundedness across arbitrary loop depths $K$, geometric Banach fixed-point contraction, exact $D_4$ / $Cl(2,0)$ / symplectic invariants, bounded domain randomization, and exact compression bounds.
+4. **Zero-GPU Edge Deployment (ONNX FP32 & INT8):** Native opset-17 ONNX export with `rot90`-free $D_4$ orbit folding delivering **`30.93 FPS` (`32.33 ms/img`)** at `224×224` on a 12-core Intel laptop CPU with **`317.0 KB`** INT8 weights (**`470.5 KB`** gzipped OTA bundle — **`1,352×` smaller** than `MedViTV2-L` FP32).
 
 ---
 
-## **🇪🇸 Versión en Español**
+## System Architecture
 
-### **📜 Misión**
-ZENITH representa la culminación de la investigación neuronal avanzada ("Proyecto HOPE" y "Research Zenith"). Es un **Sistema de Investigación Monolítico** diseñado para trascender las limitaciones del Deep Learning estándar. Al fusionar **Algoritmos Genéticos**, **Redes Líquidas (Liquid Networks)** y **Neuronas Omni-Adaptativas**, ZENITH elimina la dependencia de funciones de activación estáticas (como ReLU) y crea arquitecturas que "piensan" cómo procesar la información a nivel sináptico.
-
-**Este sistema está diseñado explícitamente para Computación de Alto Rendimiento (HPC) en aceleradores AMD Instinct™ MI300X (192GB VRAM), utilizando todo el poder del ecosistema ROCm.**
-
-### **🧠 La Arquitectura Zenith Core**
-El sistema se basa en `zenith_core`, una biblioteca de primitivas matemáticas exóticas:
-
-1.  **Omni-Neurona V2 (El Router Cognitivo):**
-    *   Una meta-capa que selecciona dinámicamente entre funciones de activación Lineales, Sinusoidales (Periódicas) y Charbonnier (Energía) basándose en el contexto global.
-    *   Trata las funciones de activación como "herramientas" en lugar de reglas estáticas.
-2.  **Unidades SRAU / Charbonnier:**
-    *   Una aproximación diferenciable del valor absoluto ($$\sqrt{x^2 + \epsilon^2}$$) descubierta por nuestros algoritmos evolutivos (OMEGA) para capturar la energía de los bordes sin singularidades.
-3.  **Conciencia de Contexto Líquida:**
-    *   Enrutamiento dinámico basado en estadísticas de entrada (Media/Varianza) para adaptarse a la relación señal-ruido (SNR) en tiempo real.
-4.  **Fundamentos Genéticos:**
-    *   Arquitecturas derivadas de árboles de regresión simbólica y presión evolutiva.
-
-### **🛠 Especificaciones Técnicas**
-*   **Optimización:** Optuna (TPE Sampler) para evolución de hiperparámetros.
-*   **Precisión:** Precisión Mixta (AMP) optimizada para la arquitectura AMD CDNA3.
-*   **Telemetría:** Sistema de Logging Soberano (Auditoría basada en JSON).
-*   **Política No-ReLU:** Demostramos que la rectificación estática es obsoleta.
-
-### **🚀 Instalación (AMD ROCm)**
-
-```bash
-# 1. Clonar el Monorepo Zenith
-git clone https://github.com/luisagreda-aidev/zenith.git
-cd zenith
-
-# 2. Instalar PyTorch para ROCm (Crítico para MI300X)
-pip3 install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/rocm6.0
-
-# 3. Instalar Dependencias Zenith
-pip install -r requirements.txt
-```
-
-### **🧪 Uso: Benchmark MedMNIST 2D**
-
-Para ejecutar la arquitectura ZenithNet-2D en datasets médicos:
-
-```bash
-# Ejecutar el ciclo completo de auditoría y entrenamiento
-python3 benchmarks/medmnist_2d/main.py --dataset pathmnist --epochs 50 --batch_size 256
+```mermaid
+flowchart LR
+    A["12 MedMNIST+ Modalities<br/>518,175 Official Train Images<br/>(0% Val/Test Leakage)"] --> B["Phase 1: Multigrid Pretraining<br/>Grid 28² → 64² → 128² → 224²<br/>Temp Sampling p_d ∝ N_d^0.40"]
+    B --> C["Zenith Frontier v5 / v5.5 Backbone<br/>S1: D4 + Anisotropic PDE (2x)<br/>S2: Clifford Cl(2,0) + Zero-Unfold Tropical (3x)<br/>S3: SelectiveScan2D + Kuramoto S1 (4x)<br/>S4: Scan2D + FastWeightDelta + Kuramoto (4+2x)"]
+    L["Lean 4 Formal Kernel<br/>66 Theorems · 0 sorry<br/>Lyapunov · Banach · D4 · Cl(2,0)"] -.-> C
+    C --> D["Phase 2: 224×224 Specialist Polish<br/>Differential LR · Fused EMA · Model Soup<br/>Strict Val-Only TTA Selection"]
+    D --> E["Official Held-Out Test Audit<br/>12/12 MedMNIST+ · OOD/ECE<br/>Few-Shot · MultiRes 28²→288²"]
+    D --> F["Zero-GPU Edge Deployment<br/>ONNX FP32: 30.9 FPS (32.3 ms)<br/>ONNX INT8: 317 KB (470.5 KB OTA)"]
 ```
 
 ---
 
-### **👤 Autor y Arquitecto**
-**Luis Agreda**
-*Ingeniero de Inteligencia Artificial y Arquitecto de AI*
+## Headline Results on MedMNIST+ (`224×224`, Official Held-Out Test)
 
-*   **Email:** [luisagreda.ai@gmail.com](mailto:luisagreda.ai@gmail.com)
-*   **LinkedIn:** [Luis Agreda](https://www.linkedin.com/in/luis-agreda-artificial-intelligence-engineer)
+![Zenith-MedFound Efficiency Pareto Frontier](assets/figures/fig1_pareto_frontier.png)
 
-### **💰 Apoya la Investigación**
-Si esta arquitectura contribuye a tus avances científicos o deseas apoyar el desarrollo de una IA Soberana, las donaciones son bienvenidas. Por favor contáctame por correo para más detalles.
+### 12-Dataset Aggregate Summary (Strict Anti-Leakage Protocol)
+
+| Architecture | Parameters | Compression vs. `MedViTV2-L` | 12-Dataset Mean Single AUC | 12-Dataset Mean Ens3 AUC | Beats `ResNet-50 224²` (`0.9227`) | Beats Official Best (`0.9348`) | **Beats `MedViTV2-L` (`0.9525`)** |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **`Zenith v5` (Multigrid)** | `297K` | **`548×`** | **`0.9355`** | **`0.9394`** | `10 / 12` | `8 / 12` | **`1 / 12`** (`Blood`) |
+| **`ConvNeXt-MedFound` (Ablation)** | `251K` | **`648×`** | **`0.9392`** | **`0.9400`** | **`12 / 12`** | `8 / 12` | **`2 / 12`** (`Blood`, `Derma`) |
+| **`Zenith v5.5` (+ DomainRand)** | **`1.23M`** | **`132×`** | **`0.9454`** | **`0.9462`** | **`11 / 12` (`12*` ens)** | **`8 / 12` (`9*` ens)** | **`3 / 12`** (`Retina`, `Derma`, `Blood`) |
+| *Reference:* `ResNet-50 (224²)` | `25.56M` | `6.4×` | `0.9227` | — | — | — | — |
+| *Reference:* `Official MedMNIST v2 Best` | *Best-of-All* | — | `0.9348` | — | — | — | — |
+| *Reference:* `MedViTV2-L` (2025 SOTA) | `162.90M` | `1.0×` | `0.9525` | — | — | — | — |
+
+*SOTA Records Broken vs. `162.9M`-parameter `MedViTV2-L`:*
+- **`RetinaMNIST` (`Zenith v5.5`, `1.23M`, `132×` smaller):** **`0.8032 ± 0.0057`** Single / **`0.8051`** Ensemble vs. `MedViTV2-L 0.785` (**`+0.0201` AUC**).
+- **`DermaMNIST` (`Zenith v5.5`, `1.23M`, `132×` smaller):** **`0.9552 ± 0.0005`** Single / **`0.9563`** Ensemble vs. `MedViTV2-L 0.950` (**`+0.0063` AUC**); `ConvNeXt-MedFound (251K, 648× smaller)` also surpasses SOTA at **`0.9519 / 0.9527`**.
+- **`BloodMNIST` (`Zenith v5`, `297K`, `548×` smaller):** **`0.9994 ± 0.0000`** Single (`98.67%` ACC) / **`0.9995`** Ensemble (`98.71%` ACC) vs. `MedViTV2-L 0.999` (`98.5%` ACC); `Zenith v5.5` achieves **`0.9993` (`98.77%` ACC)**.
+
+![Per-Dataset Official Test AUC Across All 12 MedMNIST+ Modalities](assets/figures/fig2_medmnist12_comparison.png)
+
+### Controlled Ablation & Inductive-Bias Findings
+
+Evaluating `ConvNeXt-MedFound (251K)` under the exact same 12-dataset MedFound Multigrid protocol cleanly separates pretraining gains from architectural bias:
+- **Pretraining effect:** On `BreastMNIST`, MedFound pretraining lifts `ConvNeXt` by **`+0.1040` AUC** over from-scratch training (`0.8005 → 0.9045`) and enables a `251K` pure ConvNet to sweep `ResNet-50 224²` (`12/12`) and surpass `MedViTV2-L` on `BloodMNIST` and `DermaMNIST`.
+- **Architectural bias at `<300K`:** `Zenith v5 (297K)` substantially outperforms `ConvNeXt-MedFound (251K)` on rotational vascular and layered retinal modalities (`RetinaMNIST +0.0297` ens, `OCTMNIST +0.0039` ens) and wins `7/7` low-data from-scratch tests (`+0.0921` at `Derma 1%`, `+0.1010` at `OCT 1%`), whereas `ConvNeXt-MedFound` leverages non-tied `7×7` kernels on broad-texture cohorts (`Breast`, `Tissue`, `Derma`). Expanding Zenith to `base_dim=54` (`1.23M`) with `DomainRand` resolves the narrow-channel bottleneck (`0.9454` single / `0.9462` ensemble, outperforming `ConvNeXt-MedFound` by `+0.0062` mean AUC).
 
 ---
-*Copyright (c) 2026 Luis Agreda. All Rights Reserved.*
+
+## Clinical Reliability, Scale Continuity & Mechanistic Validation
+
+![Clinical Low-Data Adaptation & Hospital OOD Robustness](assets/figures/fig3_clinical_fewshot_ood.png)
+
+- **Low-Data Efficiency (`1% / 5% / 10%` Labels):** From scratch (zero pretraining), `Zenith v5 (297K)` outperforms `ConvNeXt-251K` across every modality and fraction tested (`Derma 1%`: `0.7367` vs. `0.6446`; `OCT 1%`: `0.9487` vs. `0.8477`). With MedFound initialization, `Zenith v5` achieves **`0.9181`** on `DermaMNIST` (`71` images), **`0.9926`** on `PathMNIST` (`901` images), and **`0.9780`** on `OCTMNIST` (`975` images).
+- **Hospital Scanner/Stain OOD Robustness & Calibration:** Across 6 modalities under deterministic Gamma (`1.45`), Stain Matrix, Optical Blur (`5×5`), and Sensor Noise (`σ=0.08`) corruptions, `Zenith v5.5 + DomainRand` cuts mean OOD drop **`2.93×`** (`-0.0028` vs. `-0.0082` for `v5 No-DR` and `-0.0058` for `ConvNeXt-MF No-DR`), reaching **`0.9756`** mean OOD AUC (`+0.0119` over `ConvNeXt-MF` under stain shift).
+
+![Zero-Shot Scale Invariance & Empirical Banach Contraction](assets/figures/fig4_multires_banach_ttc.png)
+
+- **Zero-Shot Multigrid Scale Invariance (`28² → 288²`, Zero Retraining):** Frozen `ConvNeXt-MedFound` collapses on coarse grids (`28²: 0.5891`, `64²: 0.6990`, `288²: 0.9309`). Frozen `Zenith v5.5` preserves accuracy across a `10×` resolution span (**`28²: 0.8608`**, **`+0.2717`** over ConvNeXt; **`64²: 0.8781`**; **`224²: 0.9380`**; unseen extrapolated **`288²: 0.9381`**).
+- **Empirical Verification of Lean 4 Banach Contraction:** Varying Stage-4 recurrent depth $K = 1 \dots 8$ at inference time (zero retraining) contracts normalized hidden-state residuals $\delta_k = \|f_k - f_{k-1}\|_2 / \|f_1\|_2$ by **`6.32×`** (`0.1233 → 0.0195`) with stable AUC (`0.9379 ± 0.0002`).
+- **Cross-Family Hybrid Ensembles (`548K`, `297× < MedViTV2-L`):** Combining one `Zenith v5 (297K)` and one `ConvNeXt-MF (251K)` improves 12-dataset zero-shot AUC (`0.9139` vs. `0.9077`/`0.9104`) and beats both specialist parents on `BreastMNIST` (`0.9194`, surpassing `OffBest 0.919`), `RetinaMNIST` (`0.7716`), and `PneumoniaMNIST` (`0.9847`).
+
+---
+
+## Zero-GPU Real-Time Edge Deployment
+
+![Zero-GPU Intel CPU Benchmark & Deployment Footprint](assets/figures/fig5_edge_cpu_deployment.png)
+
+Measured on a standard Intel 12-logical-core Windows 11 laptop CPU (`ZERO GPU`) at full `224×224` diagnostic resolution (`Zenith v5`, `297,327` params, 15 effective eval layers):
+
+| Format / Runtime | Weight Size | Compressed OTA | Fidelity vs. PyTorch FP32 | Latency (B=1) | Throughput (B=1 / B=8) |
+|---|---:|---:|---|---:|---:|
+| PyTorch FP32 (CPU) | `1,161.4 KB` | — | Reference | `79.87 ms` | `12.52 / 24.48 FPS` |
+| **ONNX Runtime FP32** | `1,152.9 KB` | `~920 KB` | `max_diff 1.29e-5` · `100%` Top-1 | **`32.33 ms`** | **`30.93 / 35.56 FPS`** |
+| **ONNX Runtime INT8** | **`317.0 KB`** | **`470.5 KB`** (`1,352× < SOTA`) | `cos 0.9977` · `93.75%` Top-1 | `45.38 ms` | `22.04 / 23.16 FPS` |
+
+---
+
+## Formal Verification in Lean 4 (66 Theorems, 0 `sorry`)
+
+All mathematical operator invariants are verified directly inside Lean 4 (`formal_lean/ZenithMath/`):
+
+| Module | Certified Invariants |
+|---|---|
+| `OrderedField.lean` / `RatModel.lean` | Constructive rational model proving consistency of the algebraic foundation. |
+| `Activations.lean` / `OmniAndKAN.lean` | Singularity-free safe division, Lipschitz `< 1` Charbonnier, B-spline partition of unity. |
+| `MetaArchitecture.lean` | Bounded liquid ODE trajectories, monotone capsule squashing, valid group normalization. |
+| `FrontierPrimitives.lean` | Well-posed Padé rationals, anisotropic PDE discrete max principle, unitary complex wave norm, bounded Chebyshev $T_0\text{--}T_4$, contractive FastWeightDelta, acyclic DAGs. |
+| `FrontierV4.lean` | Exact $Cl(2,0)$ rotor isometry, $S^1$ Kuramoto tangent orthogonality, symplectic Verlet ($\det = 1$), exact $D_4$ dihedral presentation, 1-Lipschitz Tropical morphology. |
+| `FrontierV5Looped.lean` | Uniform Lyapunov bound for all recurrent depths $K \in \mathbb{N}$, geometric Banach contraction, convex Deep Supervision bound. |
+| `FrontierV5Multigrid.lean` | 4-stage multigrid energy bound, bounded stain/contrast affine & convex domain randomization, exact compression bounds (`≥546×` v5, `≥130×` v5.5 vs. `162.9M`). |
+
+---
+
+## Repository Structure
+
+```text
+zenith/
+├── assets/figures/                         # 5 reproducible 300-DPI publication figures
+├── paper/
+│   └── ZENITH_MEDFOUND_TECHNICAL_REPORT.md # Full publication-grade technical report & paper draft
+├── formal_lean/                            # Lean 4.36.0 proof suite (66 theorems, 0 sorry)
+│   └── ZenithMath/                         # OrderedField, FrontierV4, FrontierV5Looped, FrontierV5Multigrid, Verification
+├── zenith_core/
+│   └── frontier/
+│       ├── primitives.py                   # Zero-unfold Tropical, ONNX-native D4, Clifford, Kuramoto, Scan2D, FastWeight
+│       ├── looped_v5.py                    # LoopedFrontierStage + Banach contraction + Deep Supervision
+│       ├── multigrid_v5.py                 # ZenithMultigridV5Backbone, ZenithMedFoundV5, ConvNeXtMedFound
+│       └── recursive_lm.py                 # Cross-domain Zenith v5 RecursiveLM + CausalFastWeightDelta1DOp
+├── benchmarks/
+│   ├── medmnist_2d/
+│   │   ├── frontier_multigrid/             # Phase 1 pretrain, Phase 2 assault, Super-Paper suite, ONNX/INT8 export
+│   │   ├── frontier_rtx6000/               # Dual-GPU SSE live streaming dashboard (v5, v5.5, ConvNeXt-MF)
+│   │   └── frontier_results/               # Verified JSON reports (36/36 MedMNIST+, Super-Paper, Edge CPU ONNX)
+│   └── edge_reasoning_lm/                  # Cross-domain symbolic reasoning benchmark (GroupS4 & VarChain)
+├── scripts/
+│   └── generate_paper_figures.py           # Reproducible 300-DPI figure generator from JSON artifacts
+└── tests/                                  # Pytest suites covering multigrid, looped v5, and RecursiveLM
+```
+
+---
+
+## Quickstart & Reproduction
+
+```bash
+# 1. Verify all 66 Lean 4 theorems (0 sorry, 0 custom axioms)
+cd formal_lean && lake build && cd ..
+
+# 2. Run unit tests and linter
+pytest tests/test_frontier_v5_multigrid.py tests/test_frontier_v5_looped.py tests/test_frontier_v5_recursive_lm.py
+ruff check zenith_core benchmarks orchestrator tests examples scripts
+
+# 3. Export Zenith-MedFound v5 to ONNX FP32 + INT8 and benchmark local CPU (zero GPU)
+python benchmarks/medmnist_2d/frontier_multigrid/export_edge_onnx.py
+
+# 4. Run Phase 1 Multigrid Pretraining (Zenith v5 <298K, ConvNeXt-MF 251K, or Zenith v5.5 ~1.23M + DomainRand)
+python benchmarks/medmnist_2d/frontier_multigrid/pretrain_medfound.py \
+  --arch zenith --max_params 1250000 --domain_rand --compile \
+  --data_root /path/to/medmnist_224 --output_dir benchmarks/medmnist_2d/frontier_results/v55_1m2
+
+# 5. Run Phase 2 224x224 Specialist Assault (3 seeds, strict val-only TTA & Model Soup)
+python benchmarks/medmnist_2d/frontier_multigrid/finetune_assault.py \
+  --arch zenith --max_params 1250000 --domain_rand --compile \
+  --dataset retinamnist --data_root /path/to/medmnist_224 --seeds 42 43 44
+
+# 6. Run Super-Paper Suite (Few-Shot, OOD/ECE, Zero-Shot MultiRes + Banach TTC, Hybrid 548K)
+python benchmarks/medmnist_2d/frontier_multigrid/superpaper_suite.py --tasks all
+
+# 7. Regenerate all 5 publication figures from verified JSON artifacts
+python scripts/generate_paper_figures.py
+```
+
+---
+
+## Citation
+
+```bibtex
+@misc{agreda2026zenithmedfound,
+  title   = {Zenith-MedFound: Formally Verified Multigrid Pretraining and Algebraic Neural Cells for 500x Compressed Real-Time Edge Medical Diagnostics},
+  author  = {Agreda, Luis},
+  year    = {2026},
+  url     = {https://github.com/luisagreda-aidev/zenith}
+}
+```
+
+## License
+
+Released under the [MIT License](LICENSE).

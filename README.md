@@ -1,6 +1,6 @@
 # Zenith-MedFound
 
-### Formally Verified Multigrid Pretraining and Algebraic Neural Cells for 500× Compressed Real-Time Edge Medical Diagnostics
+### Sub-Megabyte Medical Foundation Models: Looped Algebraic Neural Cells, 66 Lean 4 Proofs, and 1,352× Footprint Compression at 30.9 FPS Without GPUs
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-0f172a.svg)](LICENSE)
 [![Lean 4 Verified](https://img.shields.io/badge/Lean%204-66%20Theorems%20%7C%200%20sorry-059669.svg)](formal_lean/ZenithMath/Verification.lean)
@@ -186,7 +186,7 @@ python scripts/generate_paper_figures.py
 
 ```bibtex
 @misc{agreda2026zenithmedfound,
-  title   = {Zenith-MedFound: Formally Verified Multigrid Pretraining and Algebraic Neural Cells for 500x Compressed Real-Time Edge Medical Diagnostics},
+  title   = {Zenith-MedFound: Sub-Megabyte Medical Foundation Models — Looped Algebraic Neural Cells, 66 Lean 4 Proofs, and 1,352x Footprint Compression at 30.9 FPS Without GPUs},
   author  = {Agreda Gonzalez, Luis Eduardo},
   year    = {2026},
   howpublished = {1Quant Labs Preprint (Zenodo / GitHub)},

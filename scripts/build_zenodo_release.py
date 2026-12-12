@@ -120,9 +120,9 @@ def main() -> None:
     # Write ready-to-upload Zenodo metadata JSON
     metadata = {
         "title": (
-            "Zenith-MedFound: Formally Verified Multigrid Pretraining — "
-            "Algebraic Neural Cells, 66 Lean 4 Theorems, and 500x Compressed "
-            "Real-Time Edge Medical Diagnostics"
+            "Zenith-MedFound: Sub-Megabyte Medical Foundation Models — "
+            "Looped Algebraic Neural Cells, 66 Lean 4 Proofs, and 1,352x "
+            "Footprint Compression at 30.9 FPS Without GPUs"
         ),
         "upload_type": "publication",
         "publication_type": "preprint",

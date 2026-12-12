@@ -1,6 +1,7 @@
 # Zenith-MedFound: Sub-Megabyte Medical Foundation Models — Looped Algebraic Neural Cells, 66 Lean 4 Proofs, and 1,352× Footprint Compression at 30.9 FPS Without GPUs
 
 **Author:** Luis Eduardo Agreda Gonzalez (`1Quant Labs`, Caracas, Venezuela · ORCID: `0009-0005-0761-9337`)  
+**Zenodo Preprint DOI:** [`10.5281/zenodo.25131443`](https://doi.org/10.5281/zenodo.25131443)  
 **Compiled LaTeX Preprints:** [English PDF (17 pp.)](latex/zenith_medfound_paper_en.pdf) | [Spanish PDF (14 pp.)](latex/zenith_medfound_paper_es.pdf)  
 **Repository:** `github.com/luisagreda-aidev/zenith`  
 **Formal Proof Suite:** Lean 4.36.0 — 66 machine-checked theorems (`0 sorry`, `0 custom axioms`)  

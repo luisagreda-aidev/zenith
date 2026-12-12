@@ -2,13 +2,14 @@
 
 ### Sub-Megabyte Medical Foundation Models: Looped Algebraic Neural Cells, 66 Lean 4 Proofs, and 1,352× Footprint Compression at 30.9 FPS Without GPUs
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25131443.svg)](https://doi.org/10.5281/zenodo.25131443)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0f172a.svg)](LICENSE)
 [![Lean 4 Verified](https://img.shields.io/badge/Lean%204-66%20Theorems%20%7C%200%20sorry-059669.svg)](formal_lean/ZenithMath/Verification.lean)
 [![MedMNIST+ 224x224](https://img.shields.io/badge/MedMNIST%2B%20224%C2%B2-12%2F12%20Official%20Test-7c3aed.svg)](paper/ZENITH_MEDFOUND_TECHNICAL_REPORT.md)
 [![Edge CPU ONNX](https://img.shields.io/badge/Edge%20CPU%20ONNX-30.9%20FPS%20%7C%20317%20KB%20INT8-0284c7.svg)](benchmarks/medmnist_2d/frontier_results/multigrid/edge_onnx/edge_cpu_onnx_benchmark.json)
 [![Python 3.11+](https://img.shields.io/badge/PyTorch-Triton%20%2B%20ONNX-1e293b.svg)](zenith_core/frontier/multigrid_v5.py)
 
-**Official Preprint (LaTeX PDF):** [English Edition (17 pp.)](paper/latex/zenith_medfound_paper_en.pdf) | [Edición en Español (14 pp.)](paper/latex/zenith_medfound_paper_es.pdf) | [Markdown Technical Report](paper/ZENITH_MEDFOUND_TECHNICAL_REPORT.md)  
+**Official Preprint (Zenodo DOI [`10.5281/zenodo.25131443`](https://doi.org/10.5281/zenodo.25131443)):** [English Edition (17 pp.)](paper/latex/zenith_medfound_paper_en.pdf) | [Edición en Español (14 pp.)](paper/latex/zenith_medfound_paper_es.pdf) | [Markdown Technical Report](paper/ZENITH_MEDFOUND_TECHNICAL_REPORT.md)  
 **Author:** Luis Eduardo Agreda Gonzalez (`1Quant Labs`, Caracas, Venezuela) · ORCID [`0009-0005-0761-9337`](https://orcid.org/0009-0005-0761-9337)
 
 ---
@@ -186,11 +187,13 @@ python scripts/generate_paper_figures.py
 
 ```bibtex
 @misc{agreda2026zenithmedfound,
-  title   = {Zenith-MedFound: Sub-Megabyte Medical Foundation Models — Looped Algebraic Neural Cells, 66 Lean 4 Proofs, and 1,352x Footprint Compression at 30.9 FPS Without GPUs},
-  author  = {Agreda Gonzalez, Luis Eduardo},
-  year    = {2026},
-  howpublished = {1Quant Labs Preprint (Zenodo / GitHub)},
-  url     = {https://github.com/luisagreda-aidev/zenith}
+  title        = {Zenith-MedFound: Sub-Megabyte Medical Foundation Models — Looped Algebraic Neural Cells, 66 Lean 4 Proofs, and 1,352x Footprint Compression at 30.9 FPS Without GPUs},
+  author       = {Agreda Gonzalez, Luis Eduardo},
+  year         = {2026},
+  publisher    = {Zenodo},
+  version      = {1.0.0},
+  doi          = {10.5281/zenodo.25131443},
+  url          = {https://doi.org/10.5281/zenodo.25131443}
 }
 ```
 

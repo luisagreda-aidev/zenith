@@ -96,7 +96,8 @@ def main() -> None:
 
     # Build cryptographic SHA-256 manifest covering standalone PDFs + every archive item
     manifest_lines = [
-        "# Zenith-MedFound v1.0 Cryptographic SHA-256 Audit Manifest",
+        "# Zenith-MedFound v1.0.0 Cryptographic SHA-256 Audit Manifest",
+        "# DOI: 10.5281/zenodo.25131443 (https://doi.org/10.5281/zenodo.25131443)",
         "# Repository: https://github.com/luisagreda-aidev/zenith",
         "# Author: Luis Eduardo Agreda Gonzalez (1Quant Labs | ORCID: 0009-0005-0761-9337)",
         "",

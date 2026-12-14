@@ -3,6 +3,8 @@
 ### Sub-Megabyte Medical Foundation Models: Looped Algebraic Neural Cells, 66 Lean 4 Proofs, and 1,352× Footprint Compression at 30.9 FPS Without GPUs
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25131443.svg)](https://doi.org/10.5281/zenodo.25131443)
+[![Hugging Face Models](https://img.shields.io/badge/Hugging%20Face-Zenith--MedFound-ffd21e?logo=huggingface&logoColor=000)](https://huggingface.co/luisagreda-aidev/zenith-medfound)
+[![GitHub Release](https://img.shields.io/badge/Release-v1.0.0-181717?logo=github)](https://github.com/luisagreda-aidev/zenith/releases/tag/v1.0.0)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0f172a.svg)](LICENSE)
 [![Lean 4 Verified](https://img.shields.io/badge/Lean%204-66%20Theorems%20%7C%200%20sorry-059669.svg)](formal_lean/ZenithMath/Verification.lean)
 [![MedMNIST+ 224x224](https://img.shields.io/badge/MedMNIST%2B%20224%C2%B2-12%2F12%20Official%20Test-7c3aed.svg)](paper/ZENITH_MEDFOUND_TECHNICAL_REPORT.md)
@@ -10,6 +12,7 @@
 [![Python 3.11+](https://img.shields.io/badge/PyTorch-Triton%20%2B%20ONNX-1e293b.svg)](zenith_core/frontier/multigrid_v5.py)
 
 **Official Preprint (Zenodo DOI [`10.5281/zenodo.25131443`](https://doi.org/10.5281/zenodo.25131443)):** [English Edition (17 pp.)](paper/latex/zenith_medfound_paper_en.pdf) | [Edición en Español (14 pp.)](paper/latex/zenith_medfound_paper_es.pdf) | [Markdown Technical Report](paper/ZENITH_MEDFOUND_TECHNICAL_REPORT.md)  
+**Pretrained Weights & Edge ONNX:** [Hugging Face Model Hub (`luisagreda-aidev/zenith-medfound`)](https://huggingface.co/luisagreda-aidev/zenith-medfound) | [GitHub Release `v1.0.0`](https://github.com/luisagreda-aidev/zenith/releases/tag/v1.0.0)  
 **Author:** Luis Eduardo Agreda Gonzalez (`1Quant Labs`, Caracas, Venezuela) · ORCID [`0009-0005-0761-9337`](https://orcid.org/0009-0005-0761-9337)
 
 ---
@@ -106,6 +109,32 @@ Measured on a standard Intel 12-logical-core Windows 11 laptop CPU (`ZERO GPU`) 
 
 ---
 
+## Pretrained Models & Edge ONNX Downloads
+
+Binary weights are kept out of git history and hosted natively on the **[Hugging Face Model Hub](https://huggingface.co/luisagreda-aidev/zenith-medfound)** (with SHA-256 verification and bit-exact `.safetensors` conversion, `max_diff = 0.0`) as well as mirrored in **[GitHub Release `v1.0.0`](https://github.com/luisagreda-aidev/zenith/releases/tag/v1.0.0)**:
+
+| Model / Artifact | Params / Format | Size | 12-DS Mean Test AUC | Download |
+|---|---|---:|---:|---|
+| **`Zenith-MedFound v5`** (`base_dim=26`, 12 heads) | `296K` backbone (`.safetensors` + `.pt`) | `1,217.2 KB` | `0.9355` / `0.9394` ens | [Hugging Face](https://huggingface.co/luisagreda-aidev/zenith-medfound/tree/main/pytorch) |
+| **`Zenith-MedFound v5.5 + DR`** (`base_dim=54`, 12 heads) | `1.23M` backbone (`.safetensors` + `.pt`) | `4,908.3 KB` | **`0.9454`** / **`0.9462`** ens | [Hugging Face](https://huggingface.co/luisagreda-aidev/zenith-medfound/tree/main/pytorch) |
+| **`ConvNeXt-MedFound`** (`base_dim=20`, 12 heads ablation) | `251K` backbone (`.safetensors` + `.pt`) | `1,020.6 KB` | `0.9392` / `0.9400` ens | [Hugging Face](https://huggingface.co/luisagreda-aidev/zenith-medfound/tree/main/pytorch) |
+| **`Zenith v5 BloodMNIST Edge FP32 / INT8 / OTA`** | ONNX opset-17 (`30.9 FPS` CPU) | `470.6 KB` `.onnx.gz` | `0.9994` (`98.67%` ACC) | [Hugging Face](https://huggingface.co/luisagreda-aidev/zenith-medfound/tree/main/onnx) |
+
+```python
+import numpy as np, onnxruntime as ort
+from huggingface_hub import hf_hub_download
+
+# Zero-GPU 224x224 real-time clinical inference (30.93 FPS on Intel laptop CPU)
+onnx_path = hf_hub_download(
+    repo_id="luisagreda-aidev/zenith-medfound",
+    filename="onnx/zenith_medfound_v5_bloodmnist_224_fp32.onnx",
+)
+sess = ort.InferenceSession(onnx_path, providers=["CPUExecutionProvider"])
+logits = sess.run(None, {sess.get_inputs()[0].name: np.zeros((1, 3, 224, 224), dtype=np.float32)})[0]
+```
+
+---
+
 ## Formal Verification in Lean 4 (66 Theorems, 0 `sorry`)
 
 All mathematical operator invariants are verified directly inside Lean 4 (`formal_lean/ZenithMath/`):
@@ -145,7 +174,8 @@ zenith/
 │   │   └── frontier_results/               # Verified JSON reports (36/36 MedMNIST+, Super-Paper, Edge CPU ONNX)
 │   └── edge_reasoning_lm/                  # Cross-domain symbolic reasoning benchmark (GroupS4 & VarChain)
 ├── scripts/
-│   └── generate_paper_figures.py           # Reproducible 300-DPI figure generator from JSON artifacts
+│   ├── generate_paper_figures.py           # Reproducible 300-DPI figure generator from JSON artifacts
+│   └── build_hf_release.py                 # Safetensors/ONNX packaging & bit-exact verification suite
 └── tests/                                  # Pytest suites covering multigrid, looped v5, and RecursiveLM
 ```
 

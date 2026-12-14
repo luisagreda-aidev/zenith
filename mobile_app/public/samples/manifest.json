@@ -1,0 +1,444 @@
+{
+  "source": "Official MedMNIST+ (size=224, held-out test split only, deterministic stratified selection)",
+  "normalization": "(pixel_uint8 / 127.5) - 1.0, RGB CHW [1, 3, 224, 224]",
+  "modalities": {
+    "bloodmnist": {
+      "totalTestSetSize": 3421,
+      "nativeResolution": 224,
+      "bundledOnnxModel": "./models/zenith_v5_297k/zenith_v5_bloodmnist_224_fp32.onnx",
+      "samples": [
+        {
+          "id": "bloodmnist_53",
+          "rank": 1,
+          "testIndex": 53,
+          "file": "./samples/bloodmnist/test_00053.png",
+          "trueClass": 0,
+          "trueLabel": "basophil",
+          "verifyPredClass": 0,
+          "verifyPredConf": 0.7842,
+          "verifyMatch": true
+        },
+        {
+          "id": "bloodmnist_7",
+          "rank": 2,
+          "testIndex": 7,
+          "file": "./samples/bloodmnist/test_00007.png",
+          "trueClass": 1,
+          "trueLabel": "eosinophil",
+          "verifyPredClass": 1,
+          "verifyPredConf": 0.7941,
+          "verifyMatch": true
+        },
+        {
+          "id": "bloodmnist_69",
+          "rank": 3,
+          "testIndex": 69,
+          "file": "./samples/bloodmnist/test_00069.png",
+          "trueClass": 2,
+          "trueLabel": "erythroblast",
+          "verifyPredClass": 4,
+          "verifyPredConf": 0.2789,
+          "verifyMatch": false
+        },
+        {
+          "id": "bloodmnist_17",
+          "rank": 4,
+          "testIndex": 17,
+          "file": "./samples/bloodmnist/test_00017.png",
+          "trueClass": 3,
+          "trueLabel": "immature granulocytes(myelocytes, metamyelocytes and promyelocytes)",
+          "verifyPredClass": 3,
+          "verifyPredConf": 0.712,
+          "verifyMatch": true
+        },
+        {
+          "id": "bloodmnist_60",
+          "rank": 5,
+          "testIndex": 60,
+          "file": "./samples/bloodmnist/test_00060.png",
+          "trueClass": 4,
+          "trueLabel": "lymphocyte",
+          "verifyPredClass": 4,
+          "verifyPredConf": 0.9533,
+          "verifyMatch": true
+        },
+        {
+          "id": "bloodmnist_37",
+          "rank": 6,
+          "testIndex": 37,
+          "file": "./samples/bloodmnist/test_00037.png",
+          "trueClass": 5,
+          "trueLabel": "monocyte",
+          "verifyPredClass": 5,
+          "verifyPredConf": 0.7754,
+          "verifyMatch": true
+        }
+      ]
+    },
+    "dermamnist": {
+      "totalTestSetSize": 2005,
+      "nativeResolution": 64,
+      "bundledOnnxModel": "./models/zenith_v5_297k/zenith_v5_dermamnist_224_fp32.onnx",
+      "samples": [
+        {
+          "id": "dermamnist_189",
+          "rank": 1,
+          "testIndex": 189,
+          "file": "./samples/dermamnist/test_00189.png",
+          "trueClass": 0,
+          "trueLabel": "actinic keratoses and intraepithelial carcinoma",
+          "verifyPredClass": 0,
+          "verifyPredConf": 0.2289,
+          "verifyMatch": true
+        },
+        {
+          "id": "dermamnist_72",
+          "rank": 2,
+          "testIndex": 72,
+          "file": "./samples/dermamnist/test_00072.png",
+          "trueClass": 1,
+          "trueLabel": "basal cell carcinoma",
+          "verifyPredClass": 1,
+          "verifyPredConf": 0.5203,
+          "verifyMatch": true
+        },
+        {
+          "id": "dermamnist_29",
+          "rank": 3,
+          "testIndex": 29,
+          "file": "./samples/dermamnist/test_00029.png",
+          "trueClass": 2,
+          "trueLabel": "benign keratosis-like lesions",
+          "verifyPredClass": 5,
+          "verifyPredConf": 0.3341,
+          "verifyMatch": false
+        },
+        {
+          "id": "dermamnist_111",
+          "rank": 4,
+          "testIndex": 111,
+          "file": "./samples/dermamnist/test_00111.png",
+          "trueClass": 3,
+          "trueLabel": "dermatofibroma",
+          "verifyPredClass": 5,
+          "verifyPredConf": 0.2964,
+          "verifyMatch": false
+        },
+        {
+          "id": "dermamnist_15",
+          "rank": 5,
+          "testIndex": 15,
+          "file": "./samples/dermamnist/test_00015.png",
+          "trueClass": 4,
+          "trueLabel": "melanoma",
+          "verifyPredClass": 5,
+          "verifyPredConf": 0.4638,
+          "verifyMatch": false
+        },
+        {
+          "id": "dermamnist_6",
+          "rank": 6,
+          "testIndex": 6,
+          "file": "./samples/dermamnist/test_00006.png",
+          "trueClass": 5,
+          "trueLabel": "melanocytic nevi",
+          "verifyPredClass": 5,
+          "verifyPredConf": 0.6712,
+          "verifyMatch": true
+        }
+      ]
+    },
+    "retinamnist": {
+      "totalTestSetSize": 400,
+      "nativeResolution": 128,
+      "bundledOnnxModel": "./models/zenith_v5_297k/zenith_v5_retinamnist_224_fp32.onnx",
+      "samples": [
+        {
+          "id": "retinamnist_5",
+          "rank": 1,
+          "testIndex": 5,
+          "file": "./samples/retinamnist/test_00005.png",
+          "trueClass": 0,
+          "trueLabel": "0",
+          "verifyPredClass": 0,
+          "verifyPredConf": 0.8212,
+          "verifyMatch": true
+        },
+        {
+          "id": "retinamnist_40",
+          "rank": 2,
+          "testIndex": 40,
+          "file": "./samples/retinamnist/test_00040.png",
+          "trueClass": 1,
+          "trueLabel": "1",
+          "verifyPredClass": 0,
+          "verifyPredConf": 0.5931,
+          "verifyMatch": false
+        },
+        {
+          "id": "retinamnist_10",
+          "rank": 3,
+          "testIndex": 10,
+          "file": "./samples/retinamnist/test_00010.png",
+          "trueClass": 2,
+          "trueLabel": "2",
+          "verifyPredClass": 0,
+          "verifyPredConf": 0.3634,
+          "verifyMatch": false
+        },
+        {
+          "id": "retinamnist_29",
+          "rank": 4,
+          "testIndex": 29,
+          "file": "./samples/retinamnist/test_00029.png",
+          "trueClass": 3,
+          "trueLabel": "3",
+          "verifyPredClass": 3,
+          "verifyPredConf": 0.344,
+          "verifyMatch": true
+        },
+        {
+          "id": "retinamnist_83",
+          "rank": 5,
+          "testIndex": 83,
+          "file": "./samples/retinamnist/test_00083.png",
+          "trueClass": 4,
+          "trueLabel": "4",
+          "verifyPredClass": 0,
+          "verifyPredConf": 0.7082,
+          "verifyMatch": false
+        },
+        {
+          "id": "retinamnist_8",
+          "rank": 6,
+          "testIndex": 8,
+          "file": "./samples/retinamnist/test_00008.png",
+          "trueClass": 0,
+          "trueLabel": "0",
+          "verifyPredClass": 0,
+          "verifyPredConf": 0.8269,
+          "verifyMatch": true
+        }
+      ]
+    },
+    "pneumoniamnist": {
+      "totalTestSetSize": 624,
+      "nativeResolution": 64,
+      "bundledOnnxModel": "./models/zenith_v5_297k/zenith_v5_pneumoniamnist_224_fp32.onnx",
+      "samples": [
+        {
+          "id": "pneumoniamnist_19",
+          "rank": 1,
+          "testIndex": 19,
+          "file": "./samples/pneumoniamnist/test_00019.png",
+          "trueClass": 0,
+          "trueLabel": "normal",
+          "verifyPredClass": 1,
+          "verifyPredConf": 0.5623,
+          "verifyMatch": false
+        },
+        {
+          "id": "pneumoniamnist_5",
+          "rank": 2,
+          "testIndex": 5,
+          "file": "./samples/pneumoniamnist/test_00005.png",
+          "trueClass": 1,
+          "trueLabel": "pneumonia",
+          "verifyPredClass": 1,
+          "verifyPredConf": 0.9768,
+          "verifyMatch": true
+        },
+        {
+          "id": "pneumoniamnist_20",
+          "rank": 3,
+          "testIndex": 20,
+          "file": "./samples/pneumoniamnist/test_00020.png",
+          "trueClass": 0,
+          "trueLabel": "normal",
+          "verifyPredClass": 0,
+          "verifyPredConf": 0.9051,
+          "verifyMatch": true
+        },
+        {
+          "id": "pneumoniamnist_6",
+          "rank": 4,
+          "testIndex": 6,
+          "file": "./samples/pneumoniamnist/test_00006.png",
+          "trueClass": 1,
+          "trueLabel": "pneumonia",
+          "verifyPredClass": 1,
+          "verifyPredConf": 0.8986,
+          "verifyMatch": true
+        },
+        {
+          "id": "pneumoniamnist_25",
+          "rank": 5,
+          "testIndex": 25,
+          "file": "./samples/pneumoniamnist/test_00025.png",
+          "trueClass": 0,
+          "trueLabel": "normal",
+          "verifyPredClass": 0,
+          "verifyPredConf": 0.5771,
+          "verifyMatch": true
+        },
+        {
+          "id": "pneumoniamnist_7",
+          "rank": 6,
+          "testIndex": 7,
+          "file": "./samples/pneumoniamnist/test_00007.png",
+          "trueClass": 1,
+          "trueLabel": "pneumonia",
+          "verifyPredClass": 1,
+          "verifyPredConf": 0.9715,
+          "verifyMatch": true
+        }
+      ]
+    },
+    "breastmnist": {
+      "totalTestSetSize": 156,
+      "nativeResolution": 224,
+      "bundledOnnxModel": "./models/zenith_v5_297k/zenith_v5_breastmnist_224_fp32.onnx",
+      "samples": [
+        {
+          "id": "breastmnist_10",
+          "rank": 1,
+          "testIndex": 10,
+          "file": "./samples/breastmnist/test_00010.png",
+          "trueClass": 0,
+          "trueLabel": "malignant",
+          "verifyPredClass": 0,
+          "verifyPredConf": 0.6354,
+          "verifyMatch": true
+        },
+        {
+          "id": "breastmnist_4",
+          "rank": 2,
+          "testIndex": 4,
+          "file": "./samples/breastmnist/test_00004.png",
+          "trueClass": 1,
+          "trueLabel": "normal, benign",
+          "verifyPredClass": 1,
+          "verifyPredConf": 0.8441,
+          "verifyMatch": true
+        },
+        {
+          "id": "breastmnist_11",
+          "rank": 3,
+          "testIndex": 11,
+          "file": "./samples/breastmnist/test_00011.png",
+          "trueClass": 0,
+          "trueLabel": "malignant",
+          "verifyPredClass": 0,
+          "verifyPredConf": 0.6243,
+          "verifyMatch": true
+        },
+        {
+          "id": "breastmnist_5",
+          "rank": 4,
+          "testIndex": 5,
+          "file": "./samples/breastmnist/test_00005.png",
+          "trueClass": 1,
+          "trueLabel": "normal, benign",
+          "verifyPredClass": 1,
+          "verifyPredConf": 0.8612,
+          "verifyMatch": true
+        },
+        {
+          "id": "breastmnist_13",
+          "rank": 5,
+          "testIndex": 13,
+          "file": "./samples/breastmnist/test_00013.png",
+          "trueClass": 0,
+          "trueLabel": "malignant",
+          "verifyPredClass": 1,
+          "verifyPredConf": 0.5658,
+          "verifyMatch": false
+        },
+        {
+          "id": "breastmnist_8",
+          "rank": 6,
+          "testIndex": 8,
+          "file": "./samples/breastmnist/test_00008.png",
+          "trueClass": 1,
+          "trueLabel": "normal, benign",
+          "verifyPredClass": 1,
+          "verifyPredConf": 0.7862,
+          "verifyMatch": true
+        }
+      ]
+    },
+    "organamnist": {
+      "totalTestSetSize": 17778,
+      "nativeResolution": 64,
+      "bundledOnnxModel": "./models/zenith_v5_297k/zenith_v5_organamnist_224_fp32.onnx",
+      "samples": [
+        {
+          "id": "organamnist_16",
+          "rank": 1,
+          "testIndex": 16,
+          "file": "./samples/organamnist/test_00016.png",
+          "trueClass": 0,
+          "trueLabel": "bladder",
+          "verifyPredClass": 0,
+          "verifyPredConf": 0.9425,
+          "verifyMatch": true
+        },
+        {
+          "id": "organamnist_185",
+          "rank": 2,
+          "testIndex": 185,
+          "file": "./samples/organamnist/test_00185.png",
+          "trueClass": 1,
+          "trueLabel": "femur-left",
+          "verifyPredClass": 1,
+          "verifyPredConf": 0.6454,
+          "verifyMatch": true
+        },
+        {
+          "id": "organamnist_230",
+          "rank": 3,
+          "testIndex": 230,
+          "file": "./samples/organamnist/test_00230.png",
+          "trueClass": 2,
+          "trueLabel": "femur-right",
+          "verifyPredClass": 2,
+          "verifyPredConf": 0.9476,
+          "verifyMatch": true
+        },
+        {
+          "id": "organamnist_131",
+          "rank": 4,
+          "testIndex": 131,
+          "file": "./samples/organamnist/test_00131.png",
+          "trueClass": 3,
+          "trueLabel": "heart",
+          "verifyPredClass": 3,
+          "verifyPredConf": 0.6499,
+          "verifyMatch": true
+        },
+        {
+          "id": "organamnist_13",
+          "rank": 5,
+          "testIndex": 13,
+          "file": "./samples/organamnist/test_00013.png",
+          "trueClass": 4,
+          "trueLabel": "kidney-left",
+          "verifyPredClass": 4,
+          "verifyPredConf": 0.8867,
+          "verifyMatch": true
+        },
+        {
+          "id": "organamnist_24",
+          "rank": 6,
+          "testIndex": 24,
+          "file": "./samples/organamnist/test_00024.png",
+          "trueClass": 5,
+          "trueLabel": "kidney-right",
+          "verifyPredClass": 5,
+          "verifyPredConf": 0.6493,
+          "verifyMatch": true
+        }
+      ]
+    }
+  }
+}

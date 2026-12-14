@@ -1,0 +1,19 @@
+{
+  "name": "Zenith-MedFound Edge Clinical Studio",
+  "short_name": "Zenith Med",
+  "description": "On-device sub-megabyte medical AI inference (ONNX WebGPU/WASM) with real-time occlusion saliency overlays and official MedMNIST+ test validation. Zero cloud upload.",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#070b14",
+  "theme_color": "#0b1220",
+  "categories": ["medical", "education", "utilities"],
+  "icons": [
+    {
+      "src": "./icons/zenith-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

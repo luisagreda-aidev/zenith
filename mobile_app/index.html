@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#070b14" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f5f7fb" media="(prefers-color-scheme: light)" />
+    <meta
+      name="description"
+      content="Zenith-MedFound Edge Clinical Studio: inferencia médica local 100% en el dispositivo (ONNX WebGPU/WASM), mapa de atención ROI y validación en vivo sobre muestras oficiales MedMNIST+."
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>Zenith-MedFound · Diagnóstico Edge Local</title>
+    <link rel="icon" type="image/svg+xml" href="./icons/zenith-icon.svg" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <!-- Top Clinical Navigation Bar -->
+      <header class="topbar">
+        <div class="brand">
+          <img
+            src="./icons/zenith-icon.svg"
+            alt="Zenith-MedFound"
+            class="brand-logo"
+            width="34"
+            height="34"
+          />
+          <div class="brand-copy">
+            <span class="brand-title">Zenith-MedFound</span>
+            <span class="brand-sub">Edge Clinical Studio · 224² ONNX</span>
+          </div>
+        </div>
+
+        <div class="topbar-badges">
+          <span class="pill pill-privacy" title="Las imágenes nunca salen de tu teléfono o navegador">
+            <span class="dot-live" aria-hidden="true"></span>
+            100% Local · 0 KB Nube
+          </span>
+          <span id="backend-badge" class="pill pill-tech">Iniciando ONNX…</span>
+        </div>
+
+        <div class="topbar-actions">
+          <button
+            type="button"
+            id="btn-cache"
+            class="icon-btn"
+            aria-label="Caché offline y hardware"
+            title="Caché offline y hardware"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+              <path d="M3 5v14a9 3 0 0 0 18 0V5"></path>
+              <path d="M3 12a9 3 0 0 0 18 0"></path>
+            </svg>
+          </button>
+          <button
+            type="button"
+            id="btn-theme"
+            class="icon-btn"
+            aria-label="Cambiar tema claro/oscuro"
+            title="Cambiar tema"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+          </button>
+          <button
+            type="button"
+            id="btn-about"
+            class="icon-btn"
+            aria-label="Certificación Lean 4 y aviso clínico"
+            title="Certificación Lean 4 y aviso"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+              <path d="m9 12 2 2 4-4"></path>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Modality & Architecture Bar -->
+      <section class="selector-strip" aria-label="Selector de especialidad clínica y arquitectura">
+        <div class="modality-row">
+          <div id="modality-pills" class="modality-scroll" role="tablist" aria-label="Modalidades médicas"></div>
+          <button type="button" id="btn-all-modalities" class="chip-ghost">
+            + 6 más (12/12)
+          </button>
+        </div>
+        <div class="model-bar">
+          <label class="model-select-wrap" for="model-family-select">
+            <span class="micro-label">Arquitectura ONNX</span>
+            <select id="model-family-select" class="select-clean">
+              <option value="zenith_v5_297k">Zenith v5 (297K · 548× compresión · Offline)</option>
+              <option value="zenith_v55_1m2_dr">Zenith v5.5 (1.23M + DomainRand · SOTA · HF Cache)</option>
+              <option value="convnext_mf_251k">ConvNeXt-MF (251K · 648× compresión · HF Cache)</option>
+            </select>
+          </label>
+          <div id="model-meta-pill" class="model-meta-pill"></div>
+        </div>
+      </section>
+
+      <!-- Main PACS Workstation Grid -->
+      <main class="workspace" id="workspace-root">
+        <!-- Left Panel: Diagnostic Viewer + Controls + Test Gallery -->
+        <section class="panel viewer-panel" data-tab-panel="diagnose">
+          <div class="viewer-header">
+            <div>
+              <h1 id="active-modality-title" class="panel-heading">BloodMNIST</h1>
+              <p id="active-modality-sub" class="panel-sub">Hematología · Frotis periférico</p>
+            </div>
+            <div class="viewer-status-group">
+              <span id="latency-pill" class="metric-chip">-- ms</span>
+              <span id="source-pill" class="metric-chip muted">Offline</span>
+            </div>
+          </div>
+
+          <!-- High-DPI Clinical Canvas + Saliency & ROI Overlay -->
+          <div class="canvas-stage">
+            <canvas
+              id="diagnostic-canvas"
+              class="diagnostic-canvas"
+              width="448"
+              height="448"
+              aria-label="Visor de imagen médica con mapa de atención y región detectada"
+            ></canvas>
+            <div class="canvas-hud-top">
+              <span id="hud-resolution" class="hud-tag">224×224 · RGB [-1,1]</span>
+              <span id="hud-sample-tag" class="hud-tag">Test Oficial</span>
+            </div>
+            <div id="worker-progress-bar" class="worker-progress" hidden>
+              <div class="worker-progress-head">
+                <span id="worker-progress-label">Ejecutando inferencia local…</span>
+                <span id="worker-progress-pct">0%</span>
+              </div>
+              <div class="progress-track">
+                <div id="worker-progress-fill" class="progress-fill"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Saliency & ROI Controls -->
+          <div class="overlay-controls">
+            <div class="toggle-group">
+              <label class="toggle-chip">
+                <input type="checkbox" id="chk-heatmap" checked />
+                <span>Mapa de calor</span>
+              </label>
+              <label class="toggle-chip">
+                <input type="checkbox" id="chk-boxes" checked />
+                <span>Recuadro ROI</span>
+              </label>
+            </div>
+
+            <div class="slider-group">
+              <label class="range-label" for="rng-opacity">
+                <span>Opacidad</span>
+                <span id="opacity-value">62%</span>
+              </label>
+              <input type="range" id="rng-opacity" min="0" max="85" value="62" />
+            </div>
+
+            <div class="colormap-group">
+              <select id="sel-colormap" class="select-compact" aria-label="Paleta del mapa de calor">
+                <option value="clinical">Paleta Clínica</option>
+                <option value="inferno">Paleta Inferno</option>
+                <option value="viridis">Paleta Viridis</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Action Buttons: Camera, Upload, Batch Benchmark -->
+          <div class="action-bar">
+            <label class="btn btn-secondary">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                <circle cx="12" cy="13" r="4"></circle>
+              </svg>
+              <span>Cámara</span>
+              <input type="file" id="input-camera" accept="image/*" capture="environment" hidden />
+            </label>
+
+            <label class="btn btn-secondary">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+              <span>Subir imagen</span>
+              <input type="file" id="input-upload" accept="image/*" hidden />
+            </label>
+
+            <button type="button" id="btn-run-batch" class="btn btn-primary">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+              </svg>
+              <span>Auditar Test Set</span>
+            </button>
+          </div>
+
+          <!-- Official MedMNIST+ Held-Out Test Gallery -->
+          <div class="gallery-block" data-tab-panel="test">
+            <div class="block-head">
+              <div>
+                <h2 class="section-title">Muestras Oficiales Held-Out Test (224×224)</h2>
+                <p id="gallery-caption" class="section-sub">
+                  Imágenes reales del split oficial de test sin fuga. Toca una muestra para inferencia + localización ROI local.
+                </p>
+              </div>
+              <span id="gallery-count-pill" class="metric-chip">6 muestras</span>
+            </div>
+            <div id="test-gallery" class="test-gallery"></div>
+          </div>
+        </section>
+
+        <!-- Right Panel: Clinical Inference Telemetry, Probabilities & Batch Results -->
+        <aside class="panel results-panel" data-tab-panel="diagnose">
+          <!-- Diagnosis Banner -->
+          <div class="diagnosis-card">
+            <div class="diagnosis-top">
+              <span class="micro-label">Hallazgo Detectado (Top-1 Local)</span>
+              <span id="gt-match-badge" class="match-badge" hidden>—</span>
+            </div>
+            <div id="pred-class-es" class="pred-primary">Cargando muestra…</div>
+            <div id="pred-class-en" class="pred-secondary">—</div>
+
+            <div class="kpi-row">
+              <div class="kpi-box">
+                <span class="kpi-label">Confianza</span>
+                <strong id="kpi-confidence" class="kpi-value">--%</strong>
+              </div>
+              <div class="kpi-box">
+                <span class="kpi-label">Incertidumbre (H)</span>
+                <strong id="kpi-entropy" class="kpi-value">--</strong>
+              </div>
+              <div class="kpi-box">
+                <span class="kpi-label">Localización ROI</span>
+                <strong id="kpi-roi-ms" class="kpi-value">--</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Probability Distribution -->
+          <div class="card">
+            <div class="block-head">
+              <h2 class="section-title">Distribución de Probabilidades</h2>
+              <span id="prob-mode-tag" class="micro-badge">Softmax</span>
+            </div>
+            <div id="prob-bars" class="prob-list" aria-live="polite"></div>
+          </div>
+
+          <!-- Live Batch Test Benchmark Card -->
+          <div id="batch-card" class="card batch-card" data-tab-panel="test">
+            <div class="block-head">
+              <div>
+                <h2 class="section-title">Auditoría en Vivo sobre Test Oficial</h2>
+                <p class="section-sub">Inferencia real en este dispositivo (sin servidor)</p>
+              </div>
+              <span id="batch-acc-pill" class="metric-chip">Listo</span>
+            </div>
+            <div id="batch-summary" class="batch-empty">
+              Pulsa <strong>Auditar Test Set</strong> para evaluar en vivo todas las muestras oficiales de test de esta modalidad en tu CPU/GPU local y medir precisión real y FPS.
+            </div>
+            <div id="batch-rows" class="batch-rows"></div>
+          </div>
+
+          <!-- Scientific Provenance & Lean 4 Card -->
+          <div class="card provenance-card" data-tab-panel="models">
+            <div class="block-head">
+              <h2 class="section-title">Benchmarks Publicados &amp; Certificación</h2>
+              <span class="pill-lean">Lean 4 · 66 Teoremas</span>
+            </div>
+            <div id="provenance-grid" class="provenance-grid"></div>
+            <p class="disclaimer-inline">
+              <strong>Uso académico y de investigación:</strong> Este visor ejecuta los modelos fundacionales
+              de Fase 1 (<a href="https://doi.org/10.5281/zenodo.25131443" target="_blank" rel="noopener">DOI 10.5281/zenodo.25131443</a>)
+              100% en tu dispositivo. No es un dispositivo médico certificado (FDA/CE).
+            </p>
+            <div class="link-row">
+              <a href="https://huggingface.co/luisagreda-aidev/zenith-medfound" target="_blank" rel="noopener" class="ext-link">Hugging Face Hub</a>
+              <a href="https://github.com/luisagreda-aidev/zenith" target="_blank" rel="noopener" class="ext-link">GitHub · Código</a>
+              <a href="https://doi.org/10.5281/zenodo.25131443" target="_blank" rel="noopener" class="ext-link">Zenodo Preprint</a>
+            </div>
+          </div>
+        </aside>
+      </main>
+
+      <!-- Mobile Bottom Navigation Bar (shown on narrow screens / Capacitor mobile) -->
+      <nav class="mobile-nav" aria-label="Navegación móvil">
+        <button type="button" class="nav-item active" data-nav="diagnose">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+            <circle cx="12" cy="12" r="4"></circle>
+          </svg>
+          <span>Diagnóstico</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="test">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M9 11l3 3L22 4"></path>
+            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+          </svg>
+          <span>Test Oficial</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="models">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+            <polyline points="2 17 12 22 22 17"></polyline>
+            <polyline points="2 12 12 17 22 12"></polyline>
+          </svg>
+          <span>Modelos</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Native Modal Dialog: Lean 4 Certification & Clinical Disclaimer -->
+    <dialog id="dlg-about" closedby="any" aria-labelledby="dlg-about-title">
+      <div class="dialog-inner">
+        <div class="dialog-head">
+          <h1 id="dlg-about-title">Zenith-MedFound · Verificación Formal y Privacidad</h1>
+          <form method="dialog">
+            <button type="submit" value="close" class="icon-btn" aria-label="Cerrar" autofocus>✕</button>
+          </form>
+        </div>
+        <div class="dialog-body">
+          <p>
+            <strong>Privacidad Absoluta (Zero-Cloud):</strong> Todas las imágenes médicas, el preprocesado
+            <code>224×224</code>, la inferencia neuronal ONNX (WebGPU / WebAssembly SIMD) y el mapa de
+            atención por oclusión (ROI) se ejecutan exclusivamente dentro de tu teléfono o navegador.
+            <strong>Ningún píxel abandona tu dispositivo.</strong>
+          </p>
+          <ul class="dialog-list">
+            <li><strong>Certificación Lean 4.36.0:</strong> 66 teoremas verificados (<code>0 sorry</code>, <code>0</code> axiomas personalizados): estabilidad Lyapunov, contracción geométrica de Banach, simetría <code>D4</code>, rotores Clifford <code>Cl(2,0)</code> y morfología Tropical 1-Lipschitz.</li>
+            <li><strong>Localización ROI real (sin trucos):</strong> El mapa de calor y los recuadros se calculan en vivo mediante perturbación por oclusión <code>5×5</code> sobre la red ONNX local, midiendo la caída exacta de probabilidad al ocultar cada región anatómica.</li>
+            <li><strong>Descargo clínico obligatorio:</strong> Software abierto de investigación (Licencia MIT · Autor: Luis Eduardo Agreda Gonzalez, 1Quant Labs). No aprobado como dispositivo médico clínico.</li>
+          </ul>
+        </div>
+        <form method="dialog" class="dialog-foot">
+          <button type="submit" value="ok" class="btn btn-primary">Entendido</button>
+        </form>
+      </div>
+    </dialog>
+
+    <!-- Native Modal Dialog: Offline Cache & Hardware Telemetry -->
+    <dialog id="dlg-cache" closedby="any" aria-labelledby="dlg-cache-title">
+      <div class="dialog-inner">
+        <div class="dialog-head">
+          <h1 id="dlg-cache-title">Almacenamiento Offline &amp; Hardware Local</h1>
+          <form method="dialog">
+            <button type="submit" value="close" class="icon-btn" aria-label="Cerrar" autofocus>✕</button>
+          </form>
+        </div>
+        <div class="dialog-body">
+          <div id="cache-hw-summary" class="cache-summary">Consultando hardware…</div>
+          <div id="cache-file-list" class="cache-list"></div>
+        </div>
+        <div class="dialog-foot">
+          <button type="button" id="btn-clear-cache" class="btn btn-danger">Limpiar caché offline</button>
+          <form method="dialog">
+            <button type="submit" value="close" class="btn btn-secondary">Cerrar</button>
+          </form>
+        </div>
+      </div>
+    </dialog>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

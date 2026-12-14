@@ -1,0 +1,30 @@
+{
+  "name": "zenith-medfound-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Zenith-MedFound: On-Device Zero-Cloud Medical Diagnostic App (Web PWA + Capacitor Android/iOS) powered by ONNX Runtime Web (WebGPU/WASM)",
+  "type": "module",
+  "scripts": {
+    "dev": "npm run build && node scripts/serve.mjs",
+    "build": "tsc --noEmit && node scripts/build.mjs",
+    "preview": "node scripts/serve.mjs",
+    "cap:sync": "npm run build && npx cap sync",
+    "cap:android": "npx cap add android && npm run cap:sync",
+    "cap:ios": "npx cap add ios && npm run cap:sync"
+  },
+  "dependencies": {
+    "@capacitor/app": "^6.0.2",
+    "@capacitor/core": "^6.2.0",
+    "@capacitor/haptics": "^6.0.2",
+    "@capacitor/status-bar": "^6.0.2",
+    "onnxruntime-web": "^1.21.0"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/cli": "^6.2.0",
+    "@capacitor/ios": "^6.2.0",
+    "esbuild-wasm": "^0.28.2",
+    "typescript": "^5.7.3",
+    "vite": "^6.1.0"
+  }
+}

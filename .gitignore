@@ -49,6 +49,13 @@ paper/zenodo_release/
 paper/elsevier_asoc/
 paper/hf_release/
 paper/hf_release_zips/
+mobile_app/node_modules/
+mobile_app/dist/
+mobile_app/public/models/
+mobile_app/public/ort/
+mobile_app/android/
+mobile_app/ios/
+!mobile_app/public/samples/**/*.png
 test_*_registry/
 test_registry/
 test_logs/

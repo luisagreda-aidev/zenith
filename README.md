@@ -118,7 +118,7 @@ Binary weights are kept out of git history and hosted natively on the **[Hugging
 | **`Zenith-MedFound v5`** (`base_dim=26`, 12 heads) | `296K` backbone (`.safetensors` + `.pt`) | `1,217.2 KB` | `0.9355` / `0.9394` ens | [Hugging Face](https://huggingface.co/luisagreda-aidev/zenith-medfound/tree/main/pytorch) |
 | **`Zenith-MedFound v5.5 + DR`** (`base_dim=54`, 12 heads) | `1.23M` backbone (`.safetensors` + `.pt`) | `4,908.3 KB` | **`0.9454`** / **`0.9462`** ens | [Hugging Face](https://huggingface.co/luisagreda-aidev/zenith-medfound/tree/main/pytorch) |
 | **`ConvNeXt-MedFound`** (`base_dim=20`, 12 heads ablation) | `251K` backbone (`.safetensors` + `.pt`) | `1,020.6 KB` | `0.9392` / `0.9400` ens | [Hugging Face](https://huggingface.co/luisagreda-aidev/zenith-medfound/tree/main/pytorch) |
-| **`Zenith v5 BloodMNIST Edge FP32 / INT8 / OTA`** | ONNX opset-17 (`30.9 FPS` CPU) | `470.6 KB` `.onnx.gz` | `0.9994` (`98.67%` ACC) | [Hugging Face](https://huggingface.co/luisagreda-aidev/zenith-medfound/tree/main/onnx) |
+| **`All 12/12 MedMNIST+ ONNX Suites (36 Models)`** | ONNX opset-17 FP32 + INT8 + `.onnx.gz` (`v5`, `v5.5`, `ConvNeXt-MF`) | `244–1,254 KB` OTA | All 12 Modalities Verified | [GitHub Release `v1.0.0`](https://github.com/luisagreda-aidev/zenith/releases/tag/v1.0.0) · [HF ONNX](https://huggingface.co/luisagreda-aidev/zenith-medfound/tree/main/onnx) |
 
 ```python
 import numpy as np, onnxruntime as ort

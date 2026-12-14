@@ -48,6 +48,7 @@ paper/latex/*.synctex.gz
 paper/zenodo_release/
 paper/elsevier_asoc/
 paper/hf_release/
+paper/hf_release_zips/
 test_*_registry/
 test_registry/
 test_logs/

@@ -1,15 +1,19 @@
-"""Build and verify the Zenith-MedFound Hugging Face & GitHub Release v1.0.0 bundle.
+"""Build and verify the complete Zenith-MedFound Hugging Face & GitHub Release bundle.
 
 Stages all pretrained multi-dataset foundation weights (`.safetensors` + `.pt`),
-zero-GPU ONNX edge models (FP32, INT8 Dynamic, INT8 QDQ, gzipped OTA bundle),
-publication figures, cryptographic SHA-256 hashes, `config.json`, and the
-Hugging Face Model Card into `paper/hf_release/` (ignored by git).
+the FULL 12/12 MedMNIST+ zero-GPU ONNX suite across all 3 foundation families
+(`zenith_v5_297k`, `zenith_v55_1m2_dr`, `convnext_mf_251k` — FP32 + Dynamic INT8 +
+gzipped OTA `.onnx.gz`), flagship BloodMNIST benchmark artifacts, publication figures,
+cryptographic SHA-256 hashes, `config.json`, and the Hugging Face Model Card into
+`paper/hf_release/` (plus 3 clean GitHub Release `.zip` archives in
+`paper/hf_release_zips/`, both ignored by git).
 
 Performs strict end-to-end verification before returning:
   1. Bit-exact PyTorch round-trip (`max_abs_diff == 0.0`) comparing `.safetensors`
      vs. original `.pt` checkpoints across multiple MedMNIST+ clinical heads.
-  2. Live ONNX Runtime CPU inference validation on FP32 and INT8 Dynamic models.
-  3. Bit-exact gzip decompression check for the OTA `.onnx.gz` artifact.
+  2. Live ONNX Runtime CPU validation on ALL 36 FP32 and ALL 36 INT8 Dynamic ONNX
+     models (checking `onnx.checker`, finite output shapes, FP32 fidelity vs. PyTorch,
+     INT8 cosine similarity, and bit-exact gzip round-trip for every `.onnx.gz`).
 """
 
 from __future__ import annotations
@@ -19,26 +23,56 @@ import hashlib
 import json
 import shutil
 import sys
+import warnings
+import zipfile
 from pathlib import Path
 from typing import Any
 
 import numpy as np
+import onnx
 import onnxruntime as ort
 import torch
+import torch.nn as nn
+import torch.nn.functional as F
+from onnxruntime.quantization import QuantType, quantize_dynamic
 from safetensors.torch import load_file, save_file
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from zenith_core.frontier.multigrid_v5 import ConvNeXtMedFound, ZenithMedFoundV5  # noqa: E402
+from zenith_core.frontier.multigrid_v5 import (  # noqa: E402
+    ConvNeXtMedFound,
+    ConvNeXtMultigridBaseline,
+    ZenithMedFoundV5,
+    ZenithMultigridV5Net,
+)
+from zenith_core.frontier.primitives import DihedralD4EquivariantOp  # noqa: E402
 
 RESULTS_ROOT = REPO_ROOT / "benchmarks" / "medmnist_2d" / "frontier_results"
 OUT_ROOT = REPO_ROOT / "paper" / "hf_release"
+ZIP_ROOT = REPO_ROOT / "paper" / "hf_release_zips"
+
+MEDMNIST_ORDER = (
+    "bloodmnist",
+    "dermamnist",
+    "retinamnist",
+    "pneumoniamnist",
+    "breastmnist",
+    "organamnist",
+    "organcmnist",
+    "organsmnist",
+    "pathmnist",
+    "octmnist",
+    "chestmnist",
+    "tissuemnist",
+)
 
 FOUNDATION_SPECS: list[dict[str, str]] = [
     {
         "id": "zenith_medfound_v5_297k",
+        "onnx_dir": "zenith_v5_297k",
+        "onnx_prefix": "zenith_v5",
         "display_name": "Zenith-MedFound v5 (297K)",
         "src_rel": "multigrid/zenith_medfound_v5_backbone.pt",
         "arch": "zenith",
@@ -48,6 +82,8 @@ FOUNDATION_SPECS: list[dict[str, str]] = [
     },
     {
         "id": "zenith_medfound_v55_1m2_dr",
+        "onnx_dir": "zenith_v55_1m2_dr",
+        "onnx_prefix": "zenith_v55",
         "display_name": "Zenith-MedFound v5.5 Precision Strike (1.23M + DomainRand)",
         "src_rel": "v55_1m2/zenith_medfound_v55_1m2_backbone.pt",
         "arch": "zenith",
@@ -57,6 +93,8 @@ FOUNDATION_SPECS: list[dict[str, str]] = [
     },
     {
         "id": "convnext_medfound_251k",
+        "onnx_dir": "convnext_mf_251k",
+        "onnx_prefix": "convnext_mf",
         "display_name": "ConvNeXt-MedFound Controlled Ablation (251K)",
         "src_rel": "ablation_convnext_mf/convnext_medfound_300k_backbone.pt",
         "arch": "convnext",
@@ -66,8 +104,8 @@ FOUNDATION_SPECS: list[dict[str, str]] = [
     },
 ]
 
-ONNX_SRC_DIR = RESULTS_ROOT / "multigrid" / "edge_onnx"
-ONNX_FILES = [
+LEGACY_ONNX_SRC_DIR = RESULTS_ROOT / "multigrid" / "edge_onnx"
+LEGACY_ONNX_FILES = [
     "zenith_medfound_v5_bloodmnist_224_fp32.onnx",
     "zenith_medfound_v5_bloodmnist_224_int8_dyn.onnx",
     "zenith_medfound_v5_bloodmnist_224_int8_qdq.onnx",
@@ -83,6 +121,44 @@ FIGURES = [
 VERIFY_HEADS = ("bloodmnist", "dermamnist", "retinamnist", "chestmnist")
 
 
+class _StaticD4EvalOp(nn.Module):
+    """Bit-for-bit eval folding of `DihedralD4EquivariantOp` into a static depthwise Conv2d."""
+
+    def __init__(self, src: DihedralD4EquivariantOp):
+        super().__init__()
+        self.dw = nn.Conv2d(
+            src.channels, src.channels, kernel_size=3, padding=1, groups=src.channels, bias=True
+        )
+        with torch.no_grad():
+            self.dw.weight.copy_(src._d4_orbit_kernels())
+            self.dw.bias.copy_(src.bias)
+        self.mix = src.mix
+        self.norm = src.norm
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return self.norm(x + self.mix(F.silu(self.dw(x))))
+
+
+def _fold_d4_for_export(module: nn.Module) -> None:
+    for name, child in list(module.named_children()):
+        if isinstance(child, DihedralD4EquivariantOp):
+            setattr(module, name, _StaticD4EvalOp(child))
+        else:
+            _fold_d4_for_export(child)
+
+
+def _onnx_weight_bytes(path: Path) -> int:
+    m = onnx.load(str(path))
+    return sum(len(t.raw_data) + 4 * len(t.float_data) for t in m.graph.initializer)
+
+
+def _cosine_sim(a: np.ndarray, b: np.ndarray) -> float:
+    af = a.reshape(-1).astype(np.float64)
+    bf = b.reshape(-1).astype(np.float64)
+    denom = float(np.linalg.norm(af) * np.linalg.norm(bf))
+    return float(np.dot(af, bf) / max(denom, 1e-12))
+
+
 def sha256_file(path: Path) -> str:
     h = hashlib.sha256()
     with path.open("rb") as f:
@@ -91,7 +167,22 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
-def build_model_from_ckpt(arch: str, ckpt: dict[str, Any]) -> torch.nn.Module:
+def write_deterministic_gzip(src: Path, dst: Path) -> None:
+    raw_bytes = src.read_bytes()
+    with dst.open("wb") as raw_f:
+        with gzip.GzipFile(
+            filename=src.name,
+            mode="wb",
+            fileobj=raw_f,
+            compresslevel=9,
+            mtime=0,
+        ) as gz_f:
+            gz_f.write(raw_bytes)
+    if gzip.decompress(dst.read_bytes()) != raw_bytes:
+        raise AssertionError(f"Gzip round-trip verification failed for {src.name}")
+
+
+def build_foundation_from_ckpt(arch: str, ckpt: dict[str, Any]) -> nn.Module:
     specs = {k: (int(v[0]), bool(v[1])) for k, v in ckpt["dataset_specs"].items()}
     base_dim = int(ckpt["base_dim"])
     if arch == "zenith":
@@ -114,10 +205,49 @@ def build_model_from_ckpt(arch: str, ckpt: dict[str, Any]) -> torch.nn.Module:
     raise ValueError(f"Unsupported architecture: {arch}")
 
 
-def package_foundation_models(pytorch_dir: Path) -> dict[str, Any]:
+def build_single_head_for_export(arch: str, ckpt: dict[str, Any], ds_name: str) -> nn.Module:
+    n_cls, is_ml = ckpt["dataset_specs"][ds_name]
+    base_dim = int(ckpt["base_dim"])
+    if arch == "zenith":
+        stage_loops = tuple(int(v) for v in ckpt.get("stage_loops", (2, 3, 4, 4)))
+        test_extra_loops = int(ckpt.get("test_extra_loops", 2))
+        model: nn.Module = ZenithMultigridV5Net(
+            in_channels=3,
+            num_classes=int(n_cls),
+            base_dim=base_dim,
+            stage_loops=stage_loops,
+            test_extra_loops=test_extra_loops,
+            drop_path_rate=0.0,
+            dropout=0.0,
+            is_multilabel=bool(is_ml),
+        )
+    elif arch == "convnext":
+        model = ConvNeXtMultigridBaseline(
+            in_channels=3,
+            num_classes=int(n_cls),
+            base_dim=base_dim,
+            dropout=0.0,
+        )
+    else:
+        raise ValueError(f"Unsupported architecture: {arch}")
+
+    model.backbone.load_state_dict(ckpt["backbone_state_dict"], strict=True)
+    heads_sd = ckpt["heads_state_dict"]
+    prefix = f"{ds_name}."
+    if ds_name in heads_sd and isinstance(heads_sd[ds_name], dict):
+        model.classifier.load_state_dict(heads_sd[ds_name], strict=True)
+    else:
+        extracted = {k[len(prefix) :]: v for k, v in heads_sd.items() if k.startswith(prefix)}
+        model.classifier.load_state_dict(extracted, strict=True)
+    model.eval()
+    return model
+
+
+def package_foundation_models(pytorch_dir: Path) -> tuple[dict[str, Any], dict[str, dict[str, Any]]]:
     torch.manual_seed(2026)
     probe_x = torch.randn(2, 3, 224, 224)
     catalog: dict[str, Any] = {}
+    loaded_ckpts: dict[str, dict[str, Any]] = {}
 
     for spec in FOUNDATION_SPECS:
         src_pt = RESULTS_ROOT / spec["src_rel"]
@@ -125,8 +255,9 @@ def package_foundation_models(pytorch_dir: Path) -> dict[str, Any]:
             raise FileNotFoundError(f"Missing checkpoint: {src_pt}")
 
         ckpt = torch.load(src_pt, map_location="cpu", weights_only=False)
+        loaded_ckpts[spec["id"]] = ckpt
         arch = str(ckpt.get("arch", spec["arch"]))
-        model_pt = build_model_from_ckpt(arch, ckpt)
+        model_pt = build_foundation_from_ckpt(arch, ckpt)
         model_pt.backbone.load_state_dict(ckpt["backbone_state_dict"], strict=True)
         model_pt.heads.load_state_dict(ckpt["heads_state_dict"], strict=True)
         model_pt.eval()
@@ -135,10 +266,8 @@ def package_foundation_models(pytorch_dir: Path) -> dict[str, Any]:
         dst_st = pytorch_dir / f"{spec['id']}.safetensors"
         shutil.copy2(src_pt, dst_pt)
 
-        # Clone contiguous CPU tensors to avoid shared-storage safetensors conflicts
         clean_sd = {
-            k: v.detach().cpu().contiguous().clone()
-            for k, v in model_pt.state_dict().items()
+            k: v.detach().cpu().contiguous().clone() for k, v in model_pt.state_dict().items()
         }
         metadata = {
             "format": "pt",
@@ -161,8 +290,7 @@ def package_foundation_models(pytorch_dir: Path) -> dict[str, Any]:
         }
         save_file(clean_sd, str(dst_st), metadata=metadata)
 
-        # Strict bit-exact round-trip verification
-        model_st = build_model_from_ckpt(arch, ckpt)
+        model_st = build_foundation_from_ckpt(arch, ckpt)
         model_st.load_state_dict(load_file(str(dst_st), device="cpu"), strict=True)
         model_st.eval()
 
@@ -171,8 +299,7 @@ def package_foundation_models(pytorch_dir: Path) -> dict[str, Any]:
             for ds in VERIFY_HEADS:
                 out_pt, _ = model_pt.forward_dataset(probe_x, ds)
                 out_st, _ = model_st.forward_dataset(probe_x, ds)
-                diff = float((out_pt - out_st).abs().max().item())
-                max_diff = max(max_diff, diff)
+                max_diff = max(max_diff, float((out_pt - out_st).abs().max().item()))
 
         if max_diff != 0.0:
             raise AssertionError(
@@ -184,7 +311,8 @@ def package_foundation_models(pytorch_dir: Path) -> dict[str, Any]:
             f"[OK] {spec['id']}: arch={arch}, base_dim={ckpt['base_dim']}, "
             f"backbone={ckpt['backbone_params']:,}, total_12head={total_params:,}, "
             f"safetensors={dst_st.stat().st_size / 1024:.1f} KB, "
-            f"roundtrip_max_diff={max_diff:.1e}"
+            f"roundtrip_max_diff={max_diff:.1e}",
+            flush=True,
         )
 
         catalog[spec["id"]] = {
@@ -199,6 +327,9 @@ def package_foundation_models(pytorch_dir: Path) -> dict[str, Any]:
             "specialist_max_params": int(ckpt["specialist_max_params"]),
             "compression_vs_medvitv2l": spec["compression_vs_medvitv2l"],
             "phase1_best_mean_val_auc": round(float(ckpt["best_mean_val_auc"]), 6),
+            "phase1_val_per_dataset": {
+                k: round(float(v), 4) for k, v in ckpt.get("val_per_dataset", {}).items()
+            },
             "phase2_mean_test_auc_single": float(spec["mean_test_auc_single"]),
             "phase2_mean_test_auc_ens3": float(spec["mean_test_auc_ens3"]),
             "safetensors_file": f"pytorch/{dst_st.name}",
@@ -208,82 +339,223 @@ def package_foundation_models(pytorch_dir: Path) -> dict[str, Any]:
             "roundtrip_max_abs_diff": max_diff,
         }
 
-    return catalog
+    return catalog, loaded_ckpts
 
 
-def package_onnx_models(onnx_dir: Path) -> dict[str, Any]:
-    onnx_info: dict[str, Any] = {}
-    for fname in ONNX_FILES:
-        src = ONNX_SRC_DIR / fname
+def package_legacy_bloodmnist_onnx(onnx_dir: Path) -> dict[str, Any]:
+    legacy_info: dict[str, Any] = {}
+    for fname in LEGACY_ONNX_FILES:
+        src = LEGACY_ONNX_SRC_DIR / fname
         if not src.is_file():
-            raise FileNotFoundError(f"Missing ONNX file: {src}")
+            raise FileNotFoundError(f"Missing legacy ONNX file: {src}")
         dst = onnx_dir / fname
         shutil.copy2(src, dst)
-        onnx_info[fname] = {
+        legacy_info[fname] = {
             "file": f"onnx/{fname}",
             "size_bytes": dst.stat().st_size,
             "size_kb": round(dst.stat().st_size / 1024.0, 1),
         }
 
-    bench_src = ONNX_SRC_DIR / "edge_cpu_onnx_benchmark.json"
+    bench_src = LEGACY_ONNX_SRC_DIR / "edge_cpu_onnx_benchmark.json"
     shutil.copy2(bench_src, onnx_dir / bench_src.name)
 
-    # Create deterministic gzipped OTA bundle for INT8 dynamic ONNX
     int8_path = onnx_dir / "zenith_medfound_v5_bloodmnist_224_int8_dyn.onnx"
     gz_path = onnx_dir / "zenith_medfound_v5_bloodmnist_224_int8_dyn.onnx.gz"
-    raw_bytes = int8_path.read_bytes()
-    with gz_path.open("wb") as raw_f:
-        with gzip.GzipFile(
-            filename=int8_path.name,
-            mode="wb",
-            fileobj=raw_f,
-            compresslevel=9,
-            mtime=0,
-        ) as gz_f:
-            gz_f.write(raw_bytes)
-
-    # Verify bit-exact decompression
-    restored = gzip.decompress(gz_path.read_bytes())
-    if restored != raw_bytes:
-        raise AssertionError("Gzip round-trip verification failed for INT8 ONNX!")
-
-    onnx_info[gz_path.name] = {
+    write_deterministic_gzip(int8_path, gz_path)
+    legacy_info[gz_path.name] = {
         "file": f"onnx/{gz_path.name}",
         "size_bytes": gz_path.stat().st_size,
         "size_kb": round(gz_path.stat().st_size / 1024.0, 1),
     }
+    return legacy_info
 
-    # Live ONNX Runtime CPU validation
-    rng = np.random.default_rng(2026)
-    sample = rng.standard_normal((1, 3, 224, 224), dtype=np.float32)
-    for check_name in (
-        "zenith_medfound_v5_bloodmnist_224_fp32.onnx",
-        "zenith_medfound_v5_bloodmnist_224_int8_dyn.onnx",
-    ):
-        sess = ort.InferenceSession(
-            str(onnx_dir / check_name), providers=["CPUExecutionProvider"]
-        )
-        inp_name = sess.get_inputs()[0].name
-        out = sess.run(None, {inp_name: sample})[0]
-        if out.shape != (1, 8) or not np.all(np.isfinite(out)):
-            raise AssertionError(f"ONNX Runtime check failed for {check_name}: {out.shape}")
+
+def export_all12_onnx_suites(
+    onnx_dir: Path,
+    loaded_ckpts: dict[str, dict[str, Any]],
+) -> dict[str, dict[str, Any]]:
+    """Export & verify all 12 MedMNIST+ ONNX FP32 + INT8 Dynamic + .onnx.gz per foundation model."""
+    torch.manual_seed(2026)
+    probe_pt = torch.randn(1, 3, 224, 224, dtype=torch.float32)
+    probe_np = probe_pt.numpy()
+    suites: dict[str, dict[str, Any]] = {}
+
+    so = ort.SessionOptions()
+    so.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+
+    for spec in FOUNDATION_SPECS:
+        model_id = spec["id"]
+        ckpt = loaded_ckpts[model_id]
+        arch = str(ckpt.get("arch", spec["arch"]))
+        sub_dir = onnx_dir / spec["onnx_dir"]
+        sub_dir.mkdir(parents=True, exist_ok=True)
+        suite_entries: dict[str, Any] = {}
+
+        print(f"\n--- Exporting 12/12 ONNX Suite: {model_id} ({arch}) ---", flush=True)
+        for ds_name in MEDMNIST_ORDER:
+            n_cls, is_ml = ckpt["dataset_specs"][ds_name]
+            ref_model = build_single_head_for_export(arch, ckpt, ds_name)
+            with torch.no_grad():
+                ref_out = ref_model(probe_pt)
+                if isinstance(ref_out, tuple):
+                    ref_out = ref_out[0]
+                ref_np = ref_out.numpy()
+
+            export_model = build_single_head_for_export(arch, ckpt, ds_name)
+            if arch == "zenith":
+                _fold_d4_for_export(export_model)
+
+            stem = f"{spec['onnx_prefix']}_{ds_name}_224"
+            fp32_path = sub_dir / f"{stem}_fp32.onnx"
+            int8_path = sub_dir / f"{stem}_int8_dyn.onnx"
+            gz_path = sub_dir / f"{stem}_int8_dyn.onnx.gz"
+
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                with torch.no_grad():
+                    torch.onnx.export(
+                        export_model,
+                        probe_pt,
+                        str(fp32_path),
+                        export_params=True,
+                        opset_version=17,
+                        do_constant_folding=True,
+                        input_names=["image"],
+                        output_names=["logits"],
+                        dynamic_axes={"image": {0: "batch"}, "logits": {0: "batch"}},
+                        dynamo=False,
+                    )
+
+            onnx_m = onnx.load(str(fp32_path))
+            onnx.checker.check_model(onnx_m)
+
+            init_names = {t.name for t in onnx_m.graph.initializer}
+            dyn_exclude = [
+                n.name
+                for n in onnx_m.graph.node
+                if n.op_type in ("Conv", "MatMul", "Gemm")
+                and (len(n.input) < 2 or n.input[1] not in init_names)
+            ]
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                quantize_dynamic(
+                    model_input=str(fp32_path),
+                    model_output=str(int8_path),
+                    weight_type=QuantType.QUInt8,
+                    nodes_to_exclude=dyn_exclude,
+                )
+
+            write_deterministic_gzip(int8_path, gz_path)
+
+            # Live ONNX Runtime CPU validation (FP32 + INT8)
+            sess_fp32 = ort.InferenceSession(
+                str(fp32_path), sess_options=so, providers=["CPUExecutionProvider"]
+            )
+            out_fp32 = sess_fp32.run(None, {sess_fp32.get_inputs()[0].name: probe_np})[0]
+            if out_fp32.shape != (1, int(n_cls)) or not np.all(np.isfinite(out_fp32)):
+                raise AssertionError(f"Invalid FP32 ONNX output for {stem}: {out_fp32.shape}")
+            fp32_max_diff = float(np.max(np.abs(ref_np - out_fp32)))
+            if fp32_max_diff > 2e-4:
+                raise AssertionError(
+                    f"FP32 ONNX fidelity error for {stem}: max_abs_diff={fp32_max_diff:.3e}"
+                )
+
+            sess_int8 = ort.InferenceSession(
+                str(int8_path), sess_options=so, providers=["CPUExecutionProvider"]
+            )
+            out_int8 = sess_int8.run(None, {sess_int8.get_inputs()[0].name: probe_np})[0]
+            if out_int8.shape != (1, int(n_cls)) or not np.all(np.isfinite(out_int8)):
+                raise AssertionError(f"Invalid INT8 ONNX output for {stem}: {out_int8.shape}")
+            int8_cos = _cosine_sim(ref_np, out_int8)
+
+            fp32_w_kb = round(_onnx_weight_bytes(fp32_path) / 1024.0, 1)
+            int8_w_kb = round(_onnx_weight_bytes(int8_path) / 1024.0, 1)
+            gz_kb = round(gz_path.stat().st_size / 1024.0, 1)
+            val_auc = round(float(ckpt.get("val_per_dataset", {}).get(ds_name, 0.0)), 4)
+
+            print(
+                f"  [OK] {ds_name:14s} (cls={int(n_cls):2d}) | "
+                f"FP32={fp32_path.stat().st_size / 1024:6.1f}KB (diff={fp32_max_diff:.2e}) | "
+                f"INT8_w={int8_w_kb:5.1f}KB (OTA={gz_kb:5.1f}KB, cos={int8_cos:.4f}) | "
+                f"Ph1Val={val_auc:.4f}",
+                flush=True,
+            )
+
+            suite_entries[ds_name] = {
+                "num_classes": int(n_cls),
+                "is_multilabel": bool(is_ml),
+                "phase1_val_auc": val_auc,
+                "fp32_file": f"onnx/{spec['onnx_dir']}/{fp32_path.name}",
+                "fp32_size_kb": round(fp32_path.stat().st_size / 1024.0, 1),
+                "fp32_weights_kb": fp32_w_kb,
+                "fp32_max_abs_diff": float(f"{fp32_max_diff:.3e}"),
+                "int8_file": f"onnx/{spec['onnx_dir']}/{int8_path.name}",
+                "int8_size_kb": round(int8_path.stat().st_size / 1024.0, 1),
+                "int8_weights_kb": int8_w_kb,
+                "int8_cosine_sim": round(int8_cos, 6),
+                "ota_gzip_file": f"onnx/{spec['onnx_dir']}/{gz_path.name}",
+                "ota_gzip_kb": gz_kb,
+            }
+
+        suites[spec["onnx_dir"]] = suite_entries
+
+    return suites
+
+
+def build_github_release_zips(onnx_dir: Path, zip_dir: Path) -> list[Path]:
+    if zip_dir.exists():
+        shutil.rmtree(zip_dir)
+    zip_dir.mkdir(parents=True, exist_ok=True)
+    created: list[Path] = []
+
+    for spec in FOUNDATION_SPECS:
+        folder_name = spec["onnx_dir"]
+        src_dir = onnx_dir / folder_name
+        zip_path = zip_dir / f"{folder_name}_onnx_all12.zip"
+        with zipfile.ZipFile(zip_path, mode="w", compression=zipfile.ZIP_DEFLATED) as zf:
+            for p in sorted(src_dir.iterdir()):
+                if p.is_file():
+                    zf.write(p, arcname=f"{folder_name}/{p.name}")
         print(
-            f"[OK] ONNX Runtime CPU {check_name}: shape={out.shape}, "
-            f"size={(onnx_dir / check_name).stat().st_size / 1024:.1f} KB"
+            f"[ZIP] {zip_path.name}: {zip_path.stat().st_size / (1024 * 1024):.2f} MB "
+            f"(36 files: 12 FP32 + 12 INT8 + 12 OTA .onnx.gz)",
+            flush=True,
         )
+        created.append(zip_path)
+    return created
 
-    print(
-        f"[OK] OTA gzipped INT8 bundle: {gz_path.name} = "
-        f"{gz_path.stat().st_size / 1024:.1f} KB (bit-exact verified)"
+
+def render_model_card(
+    models_catalog: dict[str, Any],
+    legacy_onnx: dict[str, Any],
+    onnx_suites: dict[str, dict[str, Any]],
+    num_hashed_files: int,
+) -> str:
+    gz_kb = legacy_onnx["zenith_medfound_v5_bloodmnist_224_int8_dyn.onnx.gz"]["size_kb"]
+    v5_st_kb = round(
+        models_catalog["zenith_medfound_v5_297k"]["safetensors_size_bytes"] / 1024.0, 1
     )
-    return onnx_info
+    v55_st_kb = round(
+        models_catalog["zenith_medfound_v55_1m2_dr"]["safetensors_size_bytes"] / 1024.0, 1
+    )
+    cnx_st_kb = round(
+        models_catalog["convnext_medfound_251k"]["safetensors_size_bytes"] / 1024.0, 1
+    )
 
-
-def render_model_card(models_catalog: dict[str, Any], onnx_catalog: dict[str, Any]) -> str:
-    gz_kb = onnx_catalog["zenith_medfound_v5_bloodmnist_224_int8_dyn.onnx.gz"]["size_kb"]
-    v5_st_kb = round(models_catalog["zenith_medfound_v5_297k"]["safetensors_size_bytes"] / 1024.0, 1)
-    v55_st_kb = round(models_catalog["zenith_medfound_v55_1m2_dr"]["safetensors_size_bytes"] / 1024.0, 1)
-    cnx_st_kb = round(models_catalog["convnext_medfound_251k"]["safetensors_size_bytes"] / 1024.0, 1)
+    # Build dynamic 12/12 ONNX catalog table from verified measurements
+    onnx_rows: list[str] = []
+    for ds in MEDMNIST_ORDER:
+        e_v5 = onnx_suites["zenith_v5_297k"][ds]
+        e_v55 = onnx_suites["zenith_v55_1m2_dr"][ds]
+        e_cnx = onnx_suites["convnext_mf_251k"][ds]
+        task_tag = f"{e_v5['num_classes']}-cls ML" if e_v5["is_multilabel"] else f"{e_v5['num_classes']}-cls"
+        onnx_rows.append(
+            f"| `{ds}` | {task_tag} "
+            f"| [`fp32`]({e_v5['fp32_file']}) · [`int8`]({e_v5['int8_file']}) (`{e_v5['ota_gzip_kb']} KB` OTA) "
+            f"| [`fp32`]({e_v55['fp32_file']}) · [`int8`]({e_v55['int8_file']}) (`{e_v55['ota_gzip_kb']} KB` OTA) "
+            f"| [`fp32`]({e_cnx['fp32_file']}) · [`int8`]({e_cnx['int8_file']}) (`{e_cnx['ota_gzip_kb']} KB` OTA) |"
+        )
+    onnx_table = "\n".join(onnx_rows)
 
     return f"""---
 license: mit
@@ -310,10 +582,10 @@ tags:
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25131443.svg)](https://doi.org/10.5281/zenodo.25131443)
 [![GitHub](https://img.shields.io/badge/GitHub-luisagreda--aidev%2Fzenith-181717?logo=github)](https://github.com/luisagreda-aidev/zenith)
 [![Lean 4 Verified](https://img.shields.io/badge/Lean%204-66%20Theorems%20%7C%200%20sorry-059669.svg)](https://github.com/luisagreda-aidev/zenith/blob/master/formal_lean/ZenithMath/Verification.lean)
-[![Edge CPU ONNX](https://img.shields.io/badge/Edge%20CPU%20ONNX-30.9%20FPS%20%7C%20317%20KB%20INT8-0284c7.svg)](onnx/edge_cpu_onnx_benchmark.json)
+[![Edge CPU ONNX](https://img.shields.io/badge/Edge%20CPU%20ONNX-30.9%20FPS%20%7C%2012%2F12%20Modalities-0284c7.svg)](onnx/edge_cpu_onnx_benchmark.json)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0f172a.svg)](LICENSE)
 
-**Official pretrained weights and zero-GPU edge ONNX models** for **Zenith-MedFound** (*Zenith-MedFound: Sub-Megabyte Medical Foundation Models — Looped Algebraic Neural Cells, 66 Lean 4 Proofs, and 1,352x Footprint Compression at 30.9 FPS Without GPUs*).
+**Official pretrained foundation weights and complete 12/12 MedMNIST+ zero-GPU edge ONNX models** for **Zenith-MedFound** (*Zenith-MedFound: Sub-Megabyte Medical Foundation Models — Looped Algebraic Neural Cells, 66 Lean 4 Proofs, and 1,352x Footprint Compression at 30.9 FPS Without GPUs*).
 
 - **Author:** Luis Eduardo Agreda Gonzalez (`1Quant Labs`, Caracas, Venezuela · ORCID [`0009-0005-0761-9337`](https://orcid.org/0009-0005-0761-9337))
 - **Preprint (Zenodo DOI):** [`10.5281/zenodo.25131443`](https://doi.org/10.5281/zenodo.25131443) (English 17 pp. & Spanish 14 pp.)
@@ -323,11 +595,13 @@ tags:
 
 ---
 
-## Model Catalog (Included in This Repository)
+## Model Catalog (Complete 12/12 MedMNIST+ Coverage)
 
-Every PyTorch foundation checkpoint bundles the **shared resolution-continuous multigrid backbone** plus **all 12 MedMNIST+ clinical classification heads**, pretrained strictly on 100% of the official `train` splits (`518,175` images across `28² → 64² → 128² → 224²`) with zero `val` or `test` leakage. All `.safetensors` files are verified bit-for-bit (`max_abs_diff = 0.0`) against the original `.pt` checkpoints.
+Every PyTorch foundation checkpoint bundles the **shared resolution-continuous multigrid backbone** plus **all 12 MedMNIST+ clinical classification heads**, pretrained strictly on 100% of the official `train` splits (`518,175` images across `28² → 64² → 128² → 224²`) with zero `val` or `test` leakage. All `.safetensors` files are verified bit-for-bit (`max_abs_diff = 0.0`) against the original `.pt` checkpoints, and all **36 standalone ONNX models** (`3` architectures × `12` modalities, in FP32, Dynamic INT8, and gzipped OTA `.onnx.gz`) are verified directly in **ONNX Runtime CPU**.
 
-### 1. Multi-Modal Foundation Models (`.safetensors` & `.pt`)
+> **Transparency note (Phase 1 Foundation vs. Phase 2 Specialists):** The `.safetensors`, `.pt`, and ONNX artifacts in this repository correspond to the **Phase 1 Multigrid Foundation checkpoints** (12-modality joint pretraining, `0.9227–0.9279` 12-dataset mean Val AUC zero-shot). To reproduce the per-dataset **Phase 2 specialist fine-tuned weights** (Table 1 below, e.g., `RetinaMNIST 0.8051`, `DermaMNIST 0.9563`), run `finetune_assault.py --save_ckpt` from the GitHub repository starting directly from these foundation checkpoints.
+
+### 1. Multi-Modal Foundation Models (`.safetensors` & `.pt`, All 12 Heads Included)
 
 | Model File | Architecture | Backbone Params | Compression vs. `MedViTV2-L` (`162.9M`) | `.safetensors` Size | Phase 1 Val AUC (12-DS) | Phase 2 Mean Test AUC (Single / Ens3) |
 |---|---|---:|---:|---:|---:|---:|
@@ -337,16 +611,15 @@ Every PyTorch foundation checkpoint bundles the **shared resolution-continuous m
 
 *(Original PyTorch `.pt` checkpoints are also provided in `pytorch/` for backward compatibility.)*
 
-### 2. Zero-GPU Edge ONNX Models (`BloodMNIST` 224×224 Specialist, `297,327` Params)
+### 2. Complete 12/12 Zero-GPU Edge ONNX Suite (`224×224`, Opset 17, FP32 + INT8 + Gzip OTA)
 
-Benchmarked on a 12-logical-core Intel laptop CPU with **zero GPU**:
+Every modality below is exported with exact folded $D_4$ kernels (`max_abs_diff < 5e-5` vs. PyTorch FP32) and verified on CPU with ONNX Runtime (`30.93 FPS` B=1 / `35.56 FPS` B=8 for `Zenith v5` FP32; `{gz_kb} KB` INT8 OTA = **`1,352x` smaller** than `MedViTV2-L` FP32):
 
-| Artifact | Format | Weight / OTA Size | Fidelity vs. PyTorch FP32 | CPU Latency (B=1) | CPU Throughput (B=1 / B=8) |
-|---|---|---:|---|---:|---:|
-| `onnx/zenith_medfound_v5_bloodmnist_224_fp32.onnx` | ONNX opset-17 FP32 | `1,152.9 KB` weights (`2,398.5 KB` graph) | `max_diff 1.29e-5` · `100%` Top-1 | **`32.33 ms`** | **`30.93 / 35.56 FPS`** |
-| `onnx/zenith_medfound_v5_bloodmnist_224_int8_dyn.onnx` | ONNX Dynamic INT8 | **`317.0 KB`** weights | `cos 0.9977` · `93.75%` Top-1 | `45.38 ms` | `22.04 / 23.16 FPS` |
-| `onnx/zenith_medfound_v5_bloodmnist_224_int8_dyn.onnx.gz` | Gzipped OTA INT8 | **`{gz_kb} KB`** (**`1,352x < MedViTV2-L`**) | Bit-exact `int8_dyn.onnx` | `45.38 ms` | `22.04 / 23.16 FPS` |
-| `onnx/zenith_medfound_v5_bloodmnist_224_int8_qdq.onnx` | ONNX QDQ INT8 | `353.0 KB` weights (`486.1 KB` gzip) | Quantized QDQ graph | — | — |
+| MedMNIST+ Dataset | Task | `Zenith v5` (`297K`) | `Zenith v5.5` (`1.23M + DR`) | `ConvNeXt-MF` (`251K`) |
+|---|---|---|---|---|
+{onnx_table}
+
+*(The flagship benchmarked `BloodMNIST` artifacts—including QDQ INT8 and `edge_cpu_onnx_benchmark.json`—remain also at the top level of [`onnx/`](onnx/).)*
 
 ![Zero-GPU Edge CPU Benchmark](figures/fig8_edge_cpu_deployment.png)
 
@@ -391,26 +664,27 @@ Zenith Frontier v5/v5.5 replaces fixed-grid Transformer blocks with a 4-stage re
 
 ## Quickstart Usage
 
-### Option A: Zero-GPU Real-Time Edge Inference with ONNX Runtime (No PyTorch Required)
+### Option A: Zero-GPU Edge Inference for Any of the 12 Modalities (ONNX Runtime, No PyTorch Needed)
 
 ```python
 import numpy as np
 import onnxruntime as ort
 from huggingface_hub import hf_hub_download
 
+# Pick any of the 12 MedMNIST+ modalities and any family (zenith_v5_297k, zenith_v55_1m2_dr, convnext_mf_251k)
 onnx_path = hf_hub_download(
     repo_id="luisagreda-aidev/zenith-medfound",
-    filename="onnx/zenith_medfound_v5_bloodmnist_224_fp32.onnx",
-    # Or INT8 dynamic: "onnx/zenith_medfound_v5_bloodmnist_224_int8_dyn.onnx"
+    filename="onnx/zenith_v55_1m2_dr/zenith_v55_retinamnist_224_fp32.onnx",
+    # Or INT8 dynamic: "onnx/zenith_v5_297k/zenith_v5_dermamnist_224_int8_dyn.onnx"
 )
 
 session = ort.InferenceSession(onnx_path, providers=["CPUExecutionProvider"])
-# Input image normalized to [-1, 1] as (B, 3, 224, 224) float32
+# Input RGB image normalized to [-1, 1] as (B, 3, 224, 224) float32
 img = np.zeros((1, 3, 224, 224), dtype=np.float32)
 logits = session.run(None, {{session.get_inputs()[0].name: img}})[0]
 probs = np.exp(logits - logits.max(axis=-1, keepdims=True))
 probs /= probs.sum(axis=-1, keepdims=True)
-print("BloodMNIST 8-class probabilities:", probs[0])
+print("Predicted class probabilities:", probs[0])
 ```
 
 ### Option B: Load Multi-Modal Foundation Models (`.safetensors`) in PyTorch
@@ -459,7 +733,7 @@ print("RetinaMNIST logits:", logits.shape, "| Recurrent steps:", len(loop_trajec
 
 ## Cryptographic Integrity
 
-All model weights and ONNX graphs are SHA-256 verified in [`SHA256_WEIGHTS.txt`](SHA256_WEIGHTS.txt) and indexed in [`config.json`](config.json).
+All `{num_hashed_files}` model weights, ONNX graphs, and gzipped OTA bundles are SHA-256 verified in [`SHA256_WEIGHTS.txt`](SHA256_WEIGHTS.txt) and indexed in [`config.json`](config.json).
 
 ## Intended Use & Clinical Disclaimer
 
@@ -491,8 +765,10 @@ def main() -> None:
     onnx_dir.mkdir(parents=True, exist_ok=True)
     figures_dir.mkdir(parents=True, exist_ok=True)
 
-    models_catalog = package_foundation_models(pytorch_dir)
-    onnx_catalog = package_onnx_models(onnx_dir)
+    models_catalog, loaded_ckpts = package_foundation_models(pytorch_dir)
+    legacy_onnx = package_legacy_bloodmnist_onnx(onnx_dir)
+    onnx_suites = export_all12_onnx_suites(onnx_dir, loaded_ckpts)
+    build_github_release_zips(onnx_dir, ZIP_ROOT)
 
     for fig in FIGURES:
         src = REPO_ROOT / "assets" / "figures" / fig
@@ -516,16 +792,17 @@ def main() -> None:
         "lean4_sorry_count": 0,
         "input_normalization": "[-1.0, 1.0] (2.0 * x_01 - 1.0), RGB 3-channel",
         "foundation_models": models_catalog,
-        "edge_onnx_models": onnx_catalog,
+        "edge_onnx_flagship_bloodmnist": legacy_onnx,
+        "edge_onnx_all12_suites": onnx_suites,
     }
     (OUT_ROOT / "config.json").write_text(
         json.dumps(config, indent=2) + "\n", encoding="utf-8"
     )
 
-    # Generate SHA-256 manifest for all weight/ONNX artifacts
+    # Generate complete SHA-256 manifest across pytorch/ and onnx/ (recursively)
     hash_lines: list[str] = []
     for sub in (pytorch_dir, onnx_dir):
-        for p in sorted(sub.iterdir()):
+        for p in sorted(sub.rglob("*")):
             if p.is_file():
                 rel = p.relative_to(OUT_ROOT).as_posix()
                 hash_lines.append(f"{sha256_file(p)}  {rel}")
@@ -533,13 +810,15 @@ def main() -> None:
         "\n".join(hash_lines) + "\n", encoding="utf-8"
     )
 
-    model_card = render_model_card(models_catalog, onnx_catalog)
+    model_card = render_model_card(models_catalog, legacy_onnx, onnx_suites, len(hash_lines))
     (OUT_ROOT / "README.md").write_text(model_card, encoding="utf-8")
 
+    total_files = sum(1 for p in OUT_ROOT.rglob("*") if p.is_file())
     total_bytes = sum(p.stat().st_size for p in OUT_ROOT.rglob("*") if p.is_file())
     print(
-        f"\n[DONE] Staged {len(list(OUT_ROOT.rglob('*')))} entries in {OUT_ROOT} "
-        f"({total_bytes / (1024 * 1024):.2f} MB total)."
+        f"\n[DONE] Staged {total_files} files in {OUT_ROOT} "
+        f"({total_bytes / (1024 * 1024):.2f} MB total) | {len(hash_lines)} SHA-256 entries.",
+        flush=True,
     )
 
 

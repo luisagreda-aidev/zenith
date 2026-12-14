@@ -76,6 +76,7 @@ def train_single_specialist(
     use_compile: bool = False,
     domain_rand: bool = False,
     max_params: int = 298_000,
+    save_ckpt_dir: Optional[str] = None,
 ) -> Dict:
     torch.manual_seed(seed)
     np.random.seed(seed)
@@ -349,6 +350,30 @@ def train_single_specialist(
         tta_mode=best_tta_mode, multiscale_res=best_tta_scales,
     )
     elapsed = round(time.perf_counter() - t0, 1)
+    saved_ckpt_path: Optional[str] = None
+    if save_ckpt_dir is not None:
+        os.makedirs(save_ckpt_dir, exist_ok=True)
+        saved_ckpt_path = os.path.join(save_ckpt_dir, f"{dataset.name}_{model_label}_seed{seed}.pt")
+        ckpt_payload = {
+            "dataset": dataset.name,
+            "model_label": model_label,
+            "arch": "convnext" if is_baseline_convnext else "zenith",
+            "seed": seed,
+            "num_classes": int(dataset.n_classes),
+            "is_multilabel": bool(dataset.is_multilabel),
+            "base_dim": int(model.backbone.base_dim),
+            "stage_loops": tuple(getattr(model.backbone, "stage_loops", (2, 2, 2, 2))),
+            "test_extra_loops": int(getattr(model.backbone, "test_extra_loops", 0)),
+            "domain_rand": bool(domain_rand),
+            "params": int(params),
+            "best_val_auc": round(best_val_tta_auc, 4),
+            "selected_tta": best_tta_name,
+            "test_raw_auc": round(float(test_raw_m["auc"]), 4),
+            "test_tta_auc": round(float(test_tta_m["auc"]), 4),
+            "test_tta_acc": round(float(test_tta_m["acc"]), 2),
+            "state_dict": {k: v.detach().cpu() for k, v in model.state_dict().items()},
+        }
+        torch.save(ckpt_payload, saved_ckpt_path)
     print(
         f"  ✅ [{dataset.name:14s} | {model_label:19s} | s{seed}] "
         f"Val={best_val_tta_auc:.4f} ({best_tta_name}) | "
@@ -365,6 +390,7 @@ def train_single_specialist(
         "test_raw_acc": round(float(test_raw_m["acc"]), 2),
         "test_tta_auc": round(float(test_tta_m["auc"]), 4),
         "test_tta_acc": round(float(test_tta_m["acc"]), 2),
+        "saved_ckpt": saved_ckpt_path,
         "seconds": elapsed,
         "_test_probs": test_probs,
         "_test_targs": test_targs,
@@ -392,6 +418,7 @@ def main() -> None:
     parser.add_argument("--epochs_scale", type=float, default=1.0)
     parser.add_argument("--domain_rand", action="store_true", help="Enable v5.5 stain/gamma domain randomization")
     parser.add_argument("--compile", action="store_true", help="Enable torch.compile Triton kernel fusion on CUDA")
+    parser.add_argument("--save_ckpt", action="store_true", help="Save per-seed specialist checkpoints (.pt) into output_dir/specialists/")
     args = parser.parse_args()
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -451,12 +478,14 @@ def main() -> None:
 
     # 1. Run target architecture (`zenith` v5/v5.5 OR pretrained `convnext` MedFound ablation) across all seeds
     is_cn_main = args.arch == "convnext"
+    save_dir = os.path.join(args.output_dir, "specialists") if args.save_ckpt else None
     seed_results = []
     for s in args.seeds:
         res = train_single_specialist(
             ds, ckpt=ckpt, seed=s, device=device, status_cb=_update_status,
             is_baseline_convnext=is_cn_main, epochs_scale=args.epochs_scale,
             use_compile=args.compile, domain_rand=args.domain_rand, max_params=args.max_params,
+            save_ckpt_dir=save_dir,
         )
         seed_results.append(res)
 

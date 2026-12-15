@@ -5,8 +5,16 @@ import {
   MODEL_FAMILIES,
   getModality,
   resolveModelUrls,
+  type ModalityInfo,
   type ModelFamilyId,
 } from './data/modalities';
+import {
+  detectInitialLang,
+  ORGAN_SYSTEM_EN,
+  persistLang,
+  STRINGS,
+  type Lang,
+} from './i18n';
 import {
   extractRgba224,
   renderDiagnosticCanvas,
@@ -57,13 +65,14 @@ const BUILD_TAG = typeof __BUILD_HASH__ === 'string' ? __BUILD_HASH__ : 'dev';
 const GAUGE_ARC_LEN = 151;
 
 // State
+let activeLang: Lang = detectInitialLang();
 let manifest: SampleManifest | null = null;
 let showAllModalities = false;
 let activeModalityId = 'bloodmnist';
 let activeFamilyId: ModelFamilyId = 'zenith_v5_297k';
 let activeSample: SampleEntry | null = null;
 let currentImage: HTMLImageElement | null = null;
-let currentImageTag = 'Test Oficial';
+let currentImageTag = STRINGS[activeLang].sampleTagOfficial;
 let lastInference: InferenceResponse | null = null;
 let lastSaliency: SaliencyResponse | null = null;
 let requestCounter = 0;
@@ -144,7 +153,144 @@ const elDlgCache = document.getElementById('dlg-cache') as HTMLDialogElement;
 const elCacheSummary = document.getElementById('cache-hw-summary')!;
 const elCacheList = document.getElementById('cache-file-list')!;
 const elBtnClearCache = document.getElementById('btn-clear-cache') as HTMLButtonElement;
+const elBtnLang = document.getElementById('btn-lang') as HTMLButtonElement;
 const elColorSchemeMeta = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]')!;
+
+function t() {
+  return STRINGS[activeLang];
+}
+
+function getOrganSystem(mod: ModalityInfo): string {
+  return activeLang === 'en' ? (ORGAN_SYSTEM_EN[mod.id] ?? mod.organSystem) : mod.organSystem;
+}
+
+function getClassPrimary(mod: ModalityInfo, idx: number): string {
+  return activeLang === 'en'
+    ? (mod.classes[idx] ?? `Class ${idx}`)
+    : (mod.classesEs[idx] ?? mod.classes[idx] ?? `Clase ${idx}`);
+}
+
+function getClassSecondary(mod: ModalityInfo, idx: number): string {
+  return activeLang === 'en'
+    ? (mod.classesEs[idx] ?? mod.classes[idx] ?? `Class ${idx}`)
+    : (mod.classes[idx] ?? `Class ${idx}`);
+}
+
+function applyStaticTranslations() {
+  const s = t();
+  document.documentElement.lang = activeLang;
+  document.title = s.pageTitle;
+  elBtnLang.textContent = activeLang === 'es' ? 'EN' : 'ES';
+  elBtnLang.setAttribute('aria-label', s.langBtnAria);
+
+  const setText = (id: string, val: string) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  };
+
+  setText('privacy-pill-text', s.privacyBadge);
+  document.getElementById('privacy-pill')?.setAttribute('title', s.privacyTitle);
+  const apkBtn = document.getElementById('btn-download-apk');
+  apkBtn?.setAttribute('aria-label', s.apkBtnAria);
+  apkBtn?.setAttribute('title', s.apkBtnTitle);
+  document.getElementById('btn-cache')?.setAttribute('aria-label', s.cacheBtnAria);
+  document.getElementById('btn-cache')?.setAttribute('title', s.cacheBtnAria);
+  document.getElementById('btn-theme')?.setAttribute('aria-label', s.themeBtnAria);
+  document.getElementById('btn-theme')?.setAttribute('title', s.themeBtnAria);
+  document.getElementById('btn-about')?.setAttribute('aria-label', s.aboutBtnAria);
+  document.getElementById('btn-about')?.setAttribute('title', s.aboutBtnAria);
+
+  setText('lbl-specialty', s.specialtyLabel);
+  setText('lbl-model', s.modelLabel);
+  const famOpts = elFamilySelect.options;
+  if (famOpts.length >= 3) {
+    famOpts[0].textContent = s.modelOptionV5;
+    famOpts[1].textContent = s.modelOptionV55;
+    famOpts[2].textContent = s.modelOptionConvnext;
+  }
+
+  setText('lbl-heatmap', s.heatmapToggle);
+  setText('lbl-boxes', s.boxesToggle);
+  elBtnRoiFast.textContent = s.roiFast;
+  elBtnRoiPrecise.textContent = s.roiPrecise;
+  setText('lbl-opacity', s.opacityLabel);
+  setText('lbl-palette', s.paletteLabel);
+  if (elSelColormap.options.length >= 3) {
+    elSelColormap.options[0].textContent = s.paletteBotanical;
+    elSelColormap.options[1].textContent = s.paletteInferno;
+    elSelColormap.options[2].textContent = s.paletteViridis;
+  }
+
+  setText('lbl-capture-title', s.captureTitle);
+  setText('lbl-capture-desc', s.captureDesc);
+  setText('lbl-upload-title', s.uploadTitle);
+  setText('lbl-upload-desc', s.uploadDesc);
+  setText('lbl-gallery-title', s.galleryTitle);
+  setText('lbl-hero-eyebrow', s.heroEyebrow);
+  setText('lbl-confidence', s.confidenceLabel);
+  setText('lbl-entropy', s.entropyLabel);
+  setText('lbl-roi', s.roiLabel);
+  setText('lbl-local-net', s.localNetLabel);
+  setText('lbl-prob-title', s.probTitle);
+  setText('lbl-batch-title', s.batchCardTitle);
+  setText('lbl-batch-sub', s.batchCardSub);
+  setText('lbl-apk-title', s.apkCardTitle);
+  setText('lbl-apk-badge', s.apkCardBadge);
+  setText('lbl-apk-sub', s.apkCardSub);
+  setText('lbl-apk-dl-title', s.apkDlTitle);
+  setText('lbl-apk-dl-desc', s.apkDlDesc);
+  setText('lbl-prov-title', s.provTitle);
+  setText('lbl-prov-lean', s.provLeanBadge);
+  setText('lbl-github-link', s.githubCode);
+  setText('lbl-nav-diagnose', s.navDiagnose);
+  setText('lbl-nav-test', s.navTest);
+  setText('lbl-nav-models', s.navModels);
+
+  const disclaimerEl = document.getElementById('lbl-disclaimer');
+  if (disclaimerEl) {
+    disclaimerEl.innerHTML =
+      `<strong>${s.provDisclaimerLead}</strong> ${s.provDisclaimerMid} ` +
+      `(<a href="https://doi.org/10.5281/zenodo.25131443" target="_blank" rel="noopener">DOI 10.5281/zenodo.25131443</a>) ` +
+      `${s.provDisclaimerTail}`;
+  }
+
+  setText('dlg-about-title', s.aboutTitle);
+  const aboutBody = document.getElementById('dlg-about-body');
+  if (aboutBody) {
+    aboutBody.innerHTML =
+      `<p><strong>${s.aboutPrivacyLead}</strong> ${s.aboutPrivacyBody} <strong>${s.aboutPrivacyBold}</strong></p>` +
+      `<ul class="dialog-list">` +
+      `<li><strong>${s.aboutLeanLead}</strong> ${s.aboutLeanBody}</li>` +
+      `<li><strong>${s.aboutRoiLead}</strong> ${s.aboutRoiBody}</li>` +
+      `<li><strong>${s.aboutDisclaimerLead}</strong> ${s.aboutDisclaimerBody}</li>` +
+      `</ul>`;
+  }
+  setText('lbl-about-ok', s.aboutOk);
+  setText('dlg-cache-title', s.cacheTitle);
+  elBtnClearCache.textContent = s.cacheClear;
+  setText('lbl-cache-close', s.cacheClose);
+
+  if (!lastInference) {
+    elBackendBadge.textContent = s.backendInit;
+  }
+}
+
+function setLanguage(lang: Lang, persist = true) {
+  activeLang = lang;
+  if (persist) persistLang(lang);
+  applyStaticTranslations();
+  populateModalitySelect();
+  renderModalityPills();
+  renderProvenance();
+  renderGallery();
+  if (lastInference) {
+    renderInferenceResults(lastInference);
+    redrawCanvas();
+  } else {
+    elBatchAccPill.textContent = t().batchReady;
+    elBatchSummary.textContent = t().batchEmpty;
+  }
+}
 
 // Dedicated Module Web Worker for zero-jank on-device ONNX inference
 const worker = new Worker(
@@ -184,7 +330,7 @@ function setProgress(visible: boolean, label = '', ratio = 0) {
 function redrawCanvas() {
   const mod = getModality(activeModalityId);
   const detectedLabel = lastInference
-    ? mod.classesEs[lastInference.topClass] ?? mod.classes[lastInference.topClass]
+    ? getClassPrimary(mod, lastInference.topClass)
     : '';
   const confPct = lastInference ? `${(lastInference.topProb * 100).toFixed(1)}%` : '';
   const rois: RoiBox[] = lastSaliency ? lastSaliency.rois : [];
@@ -220,17 +366,18 @@ function setMobileTab(tab: string) {
 }
 
 function populateModalitySelect() {
+  const s = t();
   elModalitySelect.replaceChildren();
   const grpOffline = document.createElement('optgroup');
-  grpOffline.label = 'Offline · 6 especialidades (instantáneas)';
+  grpOffline.label = s.optgroupOffline;
   const grpCloud = document.createElement('optgroup');
-  grpCloud.label = 'Bajo demanda · 6 adicionales (Hugging Face)';
+  grpCloud.label = s.optgroupCloud;
 
   for (const mod of MODALITIES) {
     const opt = document.createElement('option');
     opt.value = mod.id;
     const badge = mod.sotaBeat ? 'SOTA' : mod.bundledOffline ? 'Offline' : 'HF';
-    const shortArea = mod.organSystem.split(' · ')[0];
+    const shortArea = getOrganSystem(mod).split(' · ')[0];
     opt.textContent = `${mod.name} · ${shortArea} (${badge})`;
     if (mod.bundledOffline) {
       grpOffline.appendChild(opt);
@@ -270,25 +417,28 @@ function renderModalityPills() {
     });
     elModalityPills.appendChild(btn);
   }
-  elBtnAllModalities.textContent = showAllModalities ? 'Solo 6 Offline' : '+ 6 más (12/12)';
+  elBtnAllModalities.textContent = showAllModalities
+    ? t().onlyOfflineModalities
+    : t().moreModalities;
   elModalityPills.classList.toggle('expanded', showAllModalities);
   elModalityPills.parentElement?.classList.toggle('expanded', showAllModalities);
   elModalitySelect.value = activeModalityId;
 }
 
 function renderProvenance() {
+  const s = t();
   const mod = getModality(activeModalityId);
   const fam = MODEL_FAMILIES[activeFamilyId];
-  elModelMetaPill.textContent = `${fam.paramsLabel} · ${fam.compressionLabel} vs MedViTV2-L · ${fam.otaSizeLabel}`;
+  elModelMetaPill.textContent = `${fam.paramsLabel} · ${fam.compressionLabel} ${s.vsMedvit} · ${fam.otaSizeLabel}`;
   elModalityTitle.textContent = mod.name;
-  elModalitySub.textContent = `${mod.organSystem} · ${mod.imagingType}`;
+  elModalitySub.textContent = `${getOrganSystem(mod)} · ${mod.imagingType}`;
   elKpiSizeTag.textContent = fam.paramsLabel.replace(' params', '');
 
   const items: [string, string][] = [
     ['Zenith v5 (297K) Test AUC', mod.paperAucV5],
     ['Zenith v5.5 (1.23M) Test AUC', mod.paperAucV55],
     ['MedViTV2-L (162.9M) Ref', mod.medvitSota],
-    ['Compresión Activa', `${fam.compressionLabel} (${fam.paramsLabel})`],
+    [s.provCompression, `${fam.compressionLabel} (${fam.paramsLabel})`],
   ];
   elProvenanceGrid.replaceChildren();
   for (const [k, v] of items) {
@@ -310,21 +460,24 @@ function renderGallery() {
   const modManifest = manifest?.modalities[activeModalityId];
   const mod = getModality(activeModalityId);
 
+  const s = t();
   if (!modManifest || modManifest.samples.length === 0) {
-    elGalleryCount.textContent = 'Sin muestras locales';
-    elGalleryCaption.textContent =
-      'Esta modalidad se descarga bajo demanda desde Hugging Face y se guarda offline. Usa Capturar foto o Subir imagen para diagnosticar.';
+    elGalleryCount.textContent = s.galleryNoSamplesPill;
+    elGalleryCaption.textContent = s.galleryNoSamplesCaption;
     elBtnRunBatch.disabled = true;
-    elBatchBtnTitle.textContent = 'Requiere imagen propia';
-    elBatchBtnDesc.textContent = 'Sube o captura un estudio para evaluar esta especialidad';
+    elBatchBtnTitle.textContent = s.batchNeedsImageTitle;
+    elBatchBtnDesc.textContent = s.batchNeedsImageDesc;
     return;
   }
 
   elBtnRunBatch.disabled = false;
-  elBatchBtnTitle.textContent = `Auditar ${modManifest.samples.length} muestras de test`;
-  elBatchBtnDesc.textContent = 'Mide precisión real y FPS en tu dispositivo';
-  elGalleryCount.textContent = `${modManifest.samples.length} / ${modManifest.totalTestSetSize.toLocaleString()} test`;
-  elGalleryCaption.textContent = `Muestras reales estratificadas del split oficial test de ${mod.name}. Toca cualquiera para diagnosticar y localizar ROI.`;
+  elBatchBtnTitle.textContent = `${s.batchTitlePrefix}${modManifest.samples.length}${s.batchTitleSuffix}`;
+  elBatchBtnDesc.textContent = s.batchDesc;
+  elGalleryCount.textContent = s.galleryCountPill(
+    modManifest.samples.length,
+    modManifest.totalTestSetSize.toLocaleString()
+  );
+  elGalleryCaption.textContent = s.galleryCaption(mod.name);
 
   for (const sample of modManifest.samples) {
     const card = document.createElement('button');
@@ -345,7 +498,7 @@ function renderGallery() {
     idxEl.textContent = `TEST #${sample.testIndex}`;
     const lblEl = document.createElement('span');
     lblEl.className = 'sample-label';
-    lblEl.textContent = mod.classesEs[sample.trueClass] ?? sample.trueLabel;
+    lblEl.textContent = getClassPrimary(mod, sample.trueClass);
 
     meta.append(idxEl, lblEl);
     card.append(img, meta);
@@ -362,34 +515,34 @@ function renderGallery() {
 }
 
 function renderInferenceResults(res: InferenceResponse) {
+  const s = t();
   const mod = getModality(activeModalityId);
-  const topEs = mod.classesEs[res.topClass] ?? mod.classes[res.topClass];
-  const topEn = mod.classes[res.topClass] ?? `Class ${res.topClass}`;
+  const topPrimary = getClassPrimary(mod, res.topClass);
+  const topSecondary = getClassSecondary(mod, res.topClass);
 
-  elPredEs.textContent = topEs;
-  elPredEn.textContent = `${topEn} · ${mod.name}`;
+  elPredEs.textContent = topPrimary;
+  elPredEn.textContent = `${topSecondary} · ${mod.name}`;
   elKpiConf.textContent = `${(res.topProb * 100).toFixed(1)}%`;
   updateGauge(res.topProb);
   elKpiEntropy.textContent = res.entropy.toFixed(3);
   elLatencyPill.textContent = `${res.latencyMs.toFixed(1)} ms`;
   elBackendBadge.textContent =
     res.backend === 'webgpu' ? 'ONNX · WebGPU' : 'ONNX · WASM SIMD';
+  const mb = (res.modelBytes / 1024 / 1024).toFixed(1);
   elSourcePill.textContent =
     res.modelSource === 'local-bundle'
-      ? `Bundle ${(res.modelBytes / 1024 / 1024).toFixed(1)} MB`
+      ? s.sourceBundle(mb)
       : res.modelSource === 'cache-api'
-        ? `Offline Cache ${(res.modelBytes / 1024 / 1024).toFixed(1)} MB`
-        : `HF → Cached ${(res.modelBytes / 1024 / 1024).toFixed(1)} MB`;
-  elProbModeTag.textContent = mod.isMultilabel ? 'Sigmoid (14 etiquetas)' : 'Softmax';
+        ? s.sourceCache(mb)
+        : s.sourceHf(mb);
+  elProbModeTag.textContent = mod.isMultilabel ? s.probSigmoid : s.probSoftmax;
 
   if (activeSample) {
     elGtMatchBadge.hidden = false;
     const isHit = res.topClass === activeSample.trueClass;
     elGtMatchBadge.className = `match-badge ${isHit ? 'hit' : 'miss'}`;
-    const trueEs = mod.classesEs[activeSample.trueClass] ?? activeSample.trueLabel;
-    elGtMatchBadge.textContent = isHit
-      ? `✓ Coincide Test Oficial (${trueEs})`
-      : `Real Test: ${trueEs}`;
+    const trueLabel = getClassPrimary(mod, activeSample.trueClass);
+    elGtMatchBadge.textContent = isHit ? s.matchOfficial(trueLabel) : s.realOfficial(trueLabel);
   } else {
     elGtMatchBadge.hidden = true;
   }
@@ -408,12 +561,12 @@ function renderInferenceResults(res: InferenceResponse) {
 
     const name = document.createElement('span');
     name.className = 'prob-name';
-    name.textContent = mod.classesEs[item.idx] ?? mod.classes[item.idx];
+    name.textContent = getClassPrimary(mod, item.idx);
 
     if (activeSample && activeSample.trueClass === item.idx) {
       const gt = document.createElement('span');
       gt.className = 'gt-pill';
-      gt.textContent = 'Real';
+      gt.textContent = s.gtPill;
       name.appendChild(gt);
     }
 
@@ -485,10 +638,11 @@ async function runSample(sample: SampleEntry, userTriggered = true) {
   elHudSampleTag.textContent = currentImageTag;
   lastInference = null;
   lastSaliency = null;
-  elPredEs.textContent = 'Analizando…';
-  elPredEn.textContent = `${mod.name} · Inferencia local`;
+  const s = t();
+  elPredEs.textContent = s.loadingSample;
+  elPredEn.textContent = `${mod.name} · ONNX WASM`;
   elGtMatchBadge.hidden = true;
-  elKpiRoiMs.textContent = 'Calculando…';
+  elKpiRoiMs.textContent = s.computing;
 
   elGallery.querySelectorAll('.sample-card').forEach((el) => {
     el.classList.toggle('active', (el as HTMLElement).dataset.sampleId === sample.id);
@@ -512,13 +666,14 @@ async function runUploadedFile(file: File) {
   const objectUrl = URL.createObjectURL(file);
   activeSample = null;
   currentImageTag = file.name.slice(0, 22);
-  elHudSampleTag.textContent = `Local · ${currentImageTag}`;
+  const s = t();
+  elHudSampleTag.textContent = `${s.localTagPrefix} · ${currentImageTag}`;
   lastInference = null;
   lastSaliency = null;
-  elPredEs.textContent = 'Analizando imagen…';
-  elPredEn.textContent = `${mod.name} · 100% en tu dispositivo`;
+  elPredEs.textContent = s.loadingSample;
+  elPredEn.textContent = `${mod.name} · ${s.privacyBadge}`;
   elGtMatchBadge.hidden = true;
-  elKpiRoiMs.textContent = 'Calculando…';
+  elKpiRoiMs.textContent = s.computing;
   elGallery.querySelectorAll('.sample-card').forEach((el) => el.classList.remove('active'));
 
   try {
@@ -537,11 +692,12 @@ async function runBatchTestSuite() {
   const mod = getModality(activeModalityId);
   if (!modManifest || modManifest.samples.length === 0 || batchRunning) return;
 
+  const s = t();
   batchRunning = true;
   elBtnRunBatch.disabled = true;
   elBatchRows.replaceChildren();
-  elBatchAccPill.textContent = 'Evaluando…';
-  elBatchSummary.textContent = `Ejecutando ${modManifest.samples.length} imágenes oficiales de test localmente…`;
+  elBatchAccPill.textContent = s.batchRunning;
+  elBatchSummary.textContent = s.workerAuditProgress(0, modManifest.samples.length);
 
   const results: BatchItemResult[] = [];
   let hits = 0;
@@ -552,7 +708,7 @@ async function runBatchTestSuite() {
       const sample = modManifest.samples[i];
       setProgress(
         true,
-        `Auditando Test Oficial (${i + 1}/${modManifest.samples.length})…`,
+        t().workerAuditProgress(i + 1, modManifest.samples.length),
         (i + 0.5) / modManifest.samples.length
       );
       activeSample = sample;
@@ -583,11 +739,11 @@ async function runBatchTestSuite() {
       dot.textContent = match ? '✓' : '✕';
 
       const info = document.createElement('span');
-      const predEs = mod.classesEs[res.topClass] ?? mod.classes[res.topClass];
-      const trueEs = mod.classesEs[sample.trueClass] ?? sample.trueLabel;
+      const predLbl = getClassPrimary(mod, res.topClass);
+      const trueLbl = getClassPrimary(mod, sample.trueClass);
       info.textContent = match
-        ? `#${sample.testIndex} · ${predEs}`
-        : `#${sample.testIndex} · Pred: ${predEs} (Real: ${trueEs})`;
+        ? `#${sample.testIndex} · ${predLbl}`
+        : `#${sample.testIndex} · ${predLbl} (${t().gtPill}: ${trueLbl})`;
 
       const confEl = document.createElement('strong');
       confEl.style.fontFamily = 'var(--font-mono)';
@@ -614,7 +770,14 @@ async function runBatchTestSuite() {
     const meanMs = latencySum / results.length;
     const fps = 1000 / Math.max(meanMs, 1e-3);
     elBatchAccPill.textContent = `${hits}/${results.length} (${acc.toFixed(0)}%)`;
-    elBatchSummary.innerHTML = `<strong>Resultado local (${MODEL_FAMILIES[activeFamilyId].shortName}):</strong> ${hits}/${results.length} aciertos (<strong>${acc.toFixed(1)}%</strong>) · Media <strong>${meanMs.toFixed(1)} ms/img</strong> (<strong>${fps.toFixed(1)} FPS</strong>). Toca cualquier fila para inspeccionar su ROI.`;
+    elBatchSummary.innerHTML = t().batchSummaryResult(
+      MODEL_FAMILIES[activeFamilyId].shortName,
+      hits,
+      results.length,
+      acc.toFixed(1),
+      meanMs.toFixed(1),
+      fps.toFixed(1)
+    );
 
     if (results.length > 0 && currentImage) {
       await dispatchInference(currentImage, true);
@@ -631,10 +794,10 @@ async function selectModality(id: string, userTriggered = true) {
   renderModalityPills();
   renderProvenance();
   renderGallery();
+  const s = t();
   elBatchRows.replaceChildren();
-  elBatchAccPill.textContent = 'Listo';
-  elBatchSummary.textContent =
-    'Pulsa Auditar Test Set para evaluar en vivo todas las muestras oficiales de test de esta modalidad en tu dispositivo.';
+  elBatchAccPill.textContent = s.batchReady;
+  elBatchSummary.textContent = s.batchEmpty;
 
   const modManifest = manifest?.modalities[id];
   if (modManifest && modManifest.samples.length > 0) {
@@ -647,8 +810,8 @@ async function selectModality(id: string, userTriggered = true) {
     elKpiConf.textContent = '--%';
     elKpiEntropy.textContent = '--';
     elKpiRoiMs.textContent = '--';
-    elPredEs.textContent = 'Esperando imagen';
-    elPredEn.textContent = `Sube o captura una imagen para ${getModality(id).name}`;
+    elPredEs.textContent = s.waitingImage;
+    elPredEn.textContent = s.uploadPrompt(getModality(id).name);
     elGtMatchBadge.hidden = true;
     elProbBars.replaceChildren();
     redrawCanvas();
@@ -659,22 +822,19 @@ async function selectModality(id: string, userTriggered = true) {
 worker.addEventListener('message', (event: MessageEvent) => {
   const data = event.data;
   if (data.type === 'status') {
+    const s = t();
     if (data.phase === 'ready' || data.phase === 'error') {
       setProgress(false);
     } else if (data.phase === 'downloading') {
-      setProgress(true, 'Descargando ONNX desde Hugging Face (se cachea offline)…', data.progress ?? 0.2);
+      setProgress(true, s.workerDownloading, data.progress ?? 0.2);
     } else if (data.phase === 'loading-local') {
-      setProgress(true, 'Cargando modelo ONNX local…', data.progress ?? 0.4);
+      setProgress(true, s.workerLoadingLocal, data.progress ?? 0.4);
     } else if (data.phase === 'initializing') {
-      setProgress(true, 'Compilando grafo ONNX en tu dispositivo…', data.progress ?? 0.85);
+      setProgress(true, s.workerCompiling, data.progress ?? 0.85);
     } else if (data.phase === 'inferring') {
-      setProgress(true, 'Ejecutando inferencia neuronal 224×224…', 0.65);
+      setProgress(true, s.workerInferring, 0.65);
     } else if (data.phase === 'saliency') {
-      setProgress(
-        true,
-        `Calculando mapa ROI (${saliencyGridSize}×${saliencyGridSize})…`,
-        data.progress ?? 0.3
-      );
+      setProgress(true, s.workerSaliency(saliencyGridSize), data.progress ?? 0.3);
     }
     return;
   }
@@ -710,7 +870,7 @@ worker.addEventListener('message', (event: MessageEvent) => {
       pendingInferResolvers.delete(data.requestId);
       resolver.reject(new Error(data.message));
     }
-    elPredEs.textContent = 'Error de inferencia local';
+    elPredEs.textContent = t().workerErrorTitle;
     elPredEn.textContent = data.message;
     setProgress(false);
     return;
@@ -741,7 +901,7 @@ function queryCacheStats(clear = false) {
 
 async function openCacheDialog() {
   elDlgCache.showModal();
-  elCacheSummary.textContent = 'Leyendo Cache API y capacidades WebGPU/WASM…';
+  elCacheSummary.textContent = t().cacheReading;
   elCacheList.replaceChildren();
   const stats = await queryCacheStats(false);
   renderCacheStats(stats);
@@ -754,16 +914,19 @@ function renderCacheStats(stats: {
   hasWebGpu: boolean;
   activeBackend: 'webgpu' | 'wasm';
 }) {
-  elCacheSummary.textContent =
-    `Backend activo: ${stats.activeBackend.toUpperCase()} | ` +
-    `WebGPU: ${stats.hasWebGpu ? 'Disponible' : 'No disponible (WASM SIMD)'} | ` +
-    `Modelos cacheados offline: ${stats.count} (${(stats.totalBytes / 1024 / 1024).toFixed(2)} MB)`;
+  const s = t();
+  elCacheSummary.textContent = s.cacheSummary(
+    stats.activeBackend.toUpperCase(),
+    stats.hasWebGpu,
+    stats.count,
+    (stats.totalBytes / 1024 / 1024).toFixed(2)
+  );
 
   elCacheList.replaceChildren();
   if (stats.entries.length === 0) {
     const empty = document.createElement('div');
     empty.className = 'cache-item';
-    empty.textContent = 'Aún no hay modelos extra guardados en Cache API.';
+    empty.textContent = s.cacheEmpty;
     elCacheList.appendChild(empty);
     return;
   }
@@ -930,10 +1093,17 @@ function wireEvents() {
     toggleColorScheme();
   });
 
+  elBtnLang.addEventListener('click', () => {
+    setLanguage(activeLang === 'es' ? 'en' : 'es', true);
+  });
+
   window.addEventListener('storage', (e) => {
     if (e.key === 'color-scheme') {
       elColorSchemeMeta.content =
         e.newValue === 'light' || e.newValue === 'dark' ? e.newValue : 'light dark';
+    }
+    if (e.key === 'zenith-lang' && (e.newValue === 'es' || e.newValue === 'en')) {
+      setLanguage(e.newValue, false);
     }
   });
 
@@ -954,6 +1124,7 @@ async function bootstrap() {
     document.getElementById('apk-download-card')?.setAttribute('hidden', '');
     document.getElementById('btn-download-apk')?.setAttribute('hidden', '');
   }
+  applyStaticTranslations();
   populateModalitySelect();
   wireEvents();
   renderModalityPills();

@@ -426,6 +426,14 @@ a {
   background: color-mix(in srgb, var(--accent-soft) 72%, var(--glass-strong));
 }
 
+.lang-btn {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: var(--accent);
+}
+
 .apk-card {
   display: flex;
   flex-direction: column;

@@ -35,6 +35,23 @@ export interface SaliencyResponse {
   targetClass: number;
 }
 
+export interface ModelCompareItem {
+  familyId: string;
+  topClass: number;
+  topProb: number;
+  entropy: number;
+  latencyMs: number;
+  modelBytes: number;
+  modelSource: 'local-bundle' | 'cache-api' | 'huggingface-network';
+  error?: string;
+}
+
+export interface CompareResponse {
+  type: 'compare-result';
+  requestId: number;
+  results: ModelCompareItem[];
+}
+
 type WorkerRequest =
   | { type: 'init'; baseUrl: string }
   | {
@@ -47,6 +64,29 @@ type WorkerRequest =
       isMultilabel: boolean;
       computeSaliency: boolean;
       saliencyGridSize?: 3 | 5;
+      targetClass?: number;
+    }
+  | {
+      type: 'saliency-class';
+      requestId: number;
+      targetClass: number;
+      saliencyGridSize?: 3 | 5;
+      isMultilabel: boolean;
+    }
+  | {
+      type: 'compare-models';
+      requestId: number;
+      rgba: ArrayBuffer;
+      isMultilabel: boolean;
+      models: {
+        familyId: string;
+        modelKey: string;
+        localUrl: string | null;
+        remoteUrl: string;
+      }[];
+      restoreModelKey: string;
+      restoreLocalUrl: string | null;
+      restoreRemoteUrl: string;
     }
   | { type: 'cache-stats'; requestId: number }
   | { type: 'clear-cache'; requestId: number };
@@ -62,6 +102,8 @@ let activeSource: 'local-bundle' | 'cache-api' | 'huggingface-network' = 'local-
 let activeModelBytes = 0;
 let activeModelBuffer: Uint8Array | null = null;
 let webgpuAllowed: boolean | null = null;
+let lastBaseChw: Float32Array | null = null;
+let lastProbs: number[] | null = null;
 
 // Serial queue so ONNX sessions never run concurrently inside the worker
 let queue: Promise<void> = Promise.resolve();
@@ -546,6 +588,8 @@ async function handleInfer(req: Extract<WorkerRequest, { type: 'infer' }>) {
     const latencyMs = performance.now() - t0;
 
     const probs = logitsToProbs(logitsArr, req.isMultilabel);
+    lastBaseChw = chw;
+    lastProbs = probs;
     let topClass = 0;
     let topProb = -1;
     for (let i = 0; i < probs.length; i++) {
@@ -574,10 +618,16 @@ async function handleInfer(req: Extract<WorkerRequest, { type: 'infer' }>) {
     if (req.computeSaliency) {
       postStatus('saliency', 0.05);
       const gSize: 3 | 5 = req.saliencyGridSize === 5 ? 5 : 3;
+      const salClass =
+        typeof req.targetClass === 'number' &&
+        req.targetClass >= 0 &&
+        req.targetClass < probs.length
+          ? req.targetClass
+          : topClass;
       const sal = await computeOcclusionSaliency(
         chw,
-        topClass,
-        topProb,
+        salClass,
+        probs[salClass],
         probs.length,
         req.isMultilabel,
         gSize
@@ -589,7 +639,7 @@ async function handleInfer(req: Extract<WorkerRequest, { type: 'infer' }>) {
         grid: sal.grid,
         rois: sal.rois,
         saliencyMs: sal.saliencyMs,
-        targetClass: topClass,
+        targetClass: salClass,
       };
       self.postMessage(salResp);
     }
@@ -599,6 +649,105 @@ async function handleInfer(req: Extract<WorkerRequest, { type: 'infer' }>) {
     self.postMessage({ type: 'error', requestId: req.requestId, message });
     postStatus('error', 0);
   }
+}
+
+async function handleSaliencyForClass(
+  req: Extract<WorkerRequest, { type: 'saliency-class' }>
+) {
+  try {
+    if (!activeSession || !lastBaseChw || !lastProbs) {
+      throw new Error('No active image buffer cached for differential saliency');
+    }
+    const targetClass = Math.max(0, Math.min(lastProbs.length - 1, req.targetClass));
+    const gSize: 3 | 5 = req.saliencyGridSize === 5 ? 5 : 3;
+    postStatus('saliency', 0.05);
+    const sal = await computeOcclusionSaliency(
+      lastBaseChw,
+      targetClass,
+      lastProbs[targetClass],
+      lastProbs.length,
+      req.isMultilabel,
+      gSize
+    );
+    const salResp: SaliencyResponse = {
+      type: 'saliency',
+      requestId: req.requestId,
+      gridSize: sal.gridSize,
+      grid: sal.grid,
+      rois: sal.rois,
+      saliencyMs: sal.saliencyMs,
+      targetClass,
+    };
+    self.postMessage(salResp);
+    postStatus('ready', 1);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    self.postMessage({ type: 'error', requestId: req.requestId, message });
+    postStatus('error', 0);
+  }
+}
+
+async function handleCompareModels(
+  req: Extract<WorkerRequest, { type: 'compare-models' }>
+) {
+  const rgba = new Uint8ClampedArray(req.rgba);
+  const chw = rgbaToChwNormalized(rgba);
+  const results: ModelCompareItem[] = [];
+
+  for (let i = 0; i < req.models.length; i++) {
+    const m = req.models[i];
+    try {
+      postStatus('comparing', (i + 0.25) / req.models.length);
+      await ensureSession(m.modelKey, m.localUrl, m.remoteUrl);
+      const t0 = performance.now();
+      const logitsArr = await runSessionBatch(chw, 1);
+      const latencyMs = performance.now() - t0;
+      const probs = logitsToProbs(logitsArr, req.isMultilabel);
+      let topClass = 0;
+      let topProb = -1;
+      for (let k = 0; k < probs.length; k++) {
+        if (probs[k] > topProb) {
+          topProb = probs[k];
+          topClass = k;
+        }
+      }
+      results.push({
+        familyId: m.familyId,
+        topClass,
+        topProb,
+        entropy: normalizedEntropy(probs, req.isMultilabel),
+        latencyMs,
+        modelBytes: activeModelBytes,
+        modelSource: activeSource,
+      });
+    } catch (err) {
+      results.push({
+        familyId: m.familyId,
+        topClass: 0,
+        topProb: 0,
+        entropy: 0,
+        latencyMs: 0,
+        modelBytes: 0,
+        modelSource: 'huggingface-network',
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+
+  // Restore user's active model cleanly so subsequent differential clicks stay instant
+  try {
+    await ensureSession(req.restoreModelKey, req.restoreLocalUrl, req.restoreRemoteUrl);
+  } catch {
+    // Ignore restore failures
+  }
+
+  const resp: CompareResponse = {
+    type: 'compare-result',
+    requestId: req.requestId,
+    results,
+  };
+  self.postMessage(resp);
+  postStatus('ready', 1);
 }
 
 async function handleCacheStats(requestId: number) {
@@ -649,6 +798,14 @@ self.addEventListener('message', (event: MessageEvent<WorkerRequest>) => {
   }
   if (data.type === 'infer') {
     queue = queue.then(() => handleInfer(data));
+    return;
+  }
+  if (data.type === 'saliency-class') {
+    queue = queue.then(() => handleSaliencyForClass(data));
+    return;
+  }
+  if (data.type === 'compare-models') {
+    queue = queue.then(() => handleCompareModels(data));
     return;
   }
   if (data.type === 'cache-stats') {

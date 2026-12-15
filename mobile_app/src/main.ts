@@ -16,12 +16,17 @@ import {
   type Lang,
 } from './i18n';
 import {
+  exportClinicalReportPng,
   extractRgba224,
   renderDiagnosticCanvas,
+  sampleAttentionAt,
   type ColormapId,
+  type ScanAnimState,
 } from './ui/heatmap';
 import type {
+  CompareResponse,
   InferenceResponse,
+  ModelCompareItem,
   RoiBox,
   SaliencyResponse,
 } from './workers/inference.worker';
@@ -78,17 +83,44 @@ let lastSaliency: SaliencyResponse | null = null;
 let requestCounter = 0;
 let activeRequestId = 0;
 let batchRunning = false;
+let compareRunning = false;
+let lastCompareResults: ModelCompareItem[] | null = null;
+let selectedSaliencyClass: number | null = null;
 
 // Overlay & ROI options (default Fast 3x3 -> ~0.8s!)
 let showHeatmap = true;
+let showContours = true;
 let showBoxes = true;
+let splitCompareEnabled = false;
+let splitRatio = 0.46;
+let splitDragging = false;
 let heatmapOpacity = 0.62;
 let colormap: ColormapId = 'clinical';
 let saliencyGridSize: 3 | 5 = 3;
+let hoverPoint: { nx: number; ny: number; value: number } | null = null;
+
+// Live scanning laser animation state (respects prefers-reduced-motion)
+const scanAnim: ScanAnimState = {
+  active: false,
+  phase: 'inferring',
+  progress: 0,
+  gridSize: 3,
+  timeSec: 0,
+};
+let scanRafId = 0;
+let scanStartMs = 0;
+const prefersReducedMotion = () =>
+  typeof window !== 'undefined' &&
+  window.matchMedia &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const pendingInferResolvers = new Map<
   number,
   { resolve: (res: InferenceResponse) => void; reject: (err: Error) => void }
+>();
+const pendingCompareResolvers = new Map<
+  number,
+  { resolve: (res: CompareResponse) => void; reject: (err: Error) => void }
 >();
 const pendingCacheResolvers = new Map<
   number,
@@ -112,14 +144,19 @@ const elModalityTitle = document.getElementById('active-modality-title')!;
 const elModalitySub = document.getElementById('active-modality-sub')!;
 const elLatencyPill = document.getElementById('latency-pill')!;
 const elSourcePill = document.getElementById('source-pill')!;
+const elCanvasStage = document.getElementById('canvas-stage')!;
 const elCanvas = document.getElementById('diagnostic-canvas') as HTMLCanvasElement;
 const elHudSampleTag = document.getElementById('hud-sample-tag')!;
+const elHudInspector = document.getElementById('hud-inspector')!;
+const elCanvasDropHint = document.getElementById('canvas-drop-hint')!;
 const elProgressBox = document.getElementById('worker-progress-bar')!;
 const elProgressLabel = document.getElementById('worker-progress-label')!;
 const elProgressPct = document.getElementById('worker-progress-pct')!;
 const elProgressFill = document.getElementById('worker-progress-fill')!;
 const elChkHeatmap = document.getElementById('chk-heatmap') as HTMLInputElement;
+const elChkContours = document.getElementById('chk-contours') as HTMLInputElement;
 const elChkBoxes = document.getElementById('chk-boxes') as HTMLInputElement;
+const elChkSplit = document.getElementById('chk-split') as HTMLInputElement;
 const elBtnRoiFast = document.getElementById('btn-roi-fast') as HTMLButtonElement;
 const elBtnRoiPrecise = document.getElementById('btn-roi-precise') as HTMLButtonElement;
 const elRngOpacity = document.getElementById('rng-opacity') as HTMLInputElement;
@@ -127,6 +164,8 @@ const elOpacityValue = document.getElementById('opacity-value')!;
 const elSelColormap = document.getElementById('sel-colormap') as HTMLSelectElement;
 const elInputCamera = document.getElementById('input-camera') as HTMLInputElement;
 const elInputUpload = document.getElementById('input-upload') as HTMLInputElement;
+const elBtnCompareModels = document.getElementById('btn-compare-models') as HTMLButtonElement;
+const elBtnExportPng = document.getElementById('btn-export-png') as HTMLButtonElement;
 const elBtnRunBatch = document.getElementById('btn-run-batch') as HTMLButtonElement;
 const elBatchBtnTitle = document.getElementById('batch-btn-title')!;
 const elBatchBtnDesc = document.getElementById('batch-btn-desc')!;
@@ -136,13 +175,18 @@ const elGalleryCaption = document.getElementById('gallery-caption')!;
 const elGtMatchBadge = document.getElementById('gt-match-badge')!;
 const elPredEs = document.getElementById('pred-class-es')!;
 const elPredEn = document.getElementById('pred-class-en')!;
+const elMultilabelFindings = document.getElementById('multilabel-findings')!;
 const elGaugeArc = document.getElementById('gauge-arc') as unknown as SVGPathElement;
 const elKpiConf = document.getElementById('kpi-confidence')!;
 const elKpiEntropy = document.getElementById('kpi-entropy')!;
 const elKpiRoiMs = document.getElementById('kpi-roi-ms')!;
 const elKpiSizeTag = document.getElementById('kpi-size-tag')!;
 const elProbModeTag = document.getElementById('prob-mode-tag')!;
+const elBtnResetSalClass = document.getElementById('btn-reset-sal-class') as HTMLButtonElement;
 const elProbBars = document.getElementById('prob-bars')!;
+const elCompareCard = document.getElementById('compare-card')!;
+const elCompareConsensus = document.getElementById('compare-consensus-pill')!;
+const elCompareGrid = document.getElementById('compare-grid')!;
 const elBatchAccPill = document.getElementById('batch-acc-pill')!;
 const elBatchSummary = document.getElementById('batch-summary')!;
 const elBatchRows = document.getElementById('batch-rows')!;
@@ -210,21 +254,29 @@ function applyStaticTranslations() {
   }
 
   setText('lbl-heatmap', s.heatmapToggle);
+  setText('lbl-contours', s.contoursToggle);
   setText('lbl-boxes', s.boxesToggle);
+  setText('lbl-split', s.splitToggle);
   elBtnRoiFast.textContent = s.roiFast;
   elBtnRoiPrecise.textContent = s.roiPrecise;
   setText('lbl-opacity', s.opacityLabel);
   setText('lbl-palette', s.paletteLabel);
-  if (elSelColormap.options.length >= 3) {
+  setText('lbl-drop-hint', s.dropHint);
+  if (elSelColormap.options.length >= 4) {
     elSelColormap.options[0].textContent = s.paletteBotanical;
-    elSelColormap.options[1].textContent = s.paletteInferno;
-    elSelColormap.options[2].textContent = s.paletteViridis;
+    elSelColormap.options[1].textContent = s.paletteTurbo;
+    elSelColormap.options[2].textContent = s.paletteInferno;
+    elSelColormap.options[3].textContent = s.paletteViridis;
   }
 
   setText('lbl-capture-title', s.captureTitle);
   setText('lbl-capture-desc', s.captureDesc);
   setText('lbl-upload-title', s.uploadTitle);
   setText('lbl-upload-desc', s.uploadDesc);
+  setText('lbl-compare-title', s.compareBtnTitle);
+  setText('lbl-compare-desc', s.compareBtnDesc);
+  setText('lbl-export-title', s.exportBtnTitle);
+  setText('lbl-export-desc', s.exportBtnDesc);
   setText('lbl-gallery-title', s.galleryTitle);
   setText('lbl-hero-eyebrow', s.heroEyebrow);
   setText('lbl-confidence', s.confidenceLabel);
@@ -232,6 +284,10 @@ function applyStaticTranslations() {
   setText('lbl-roi', s.roiLabel);
   setText('lbl-local-net', s.localNetLabel);
   setText('lbl-prob-title', s.probTitle);
+  setText('lbl-prob-hint', s.probHint);
+  elBtnResetSalClass.textContent = s.resetPrimaryClass;
+  setText('lbl-compare-card-title', s.compareCardTitle);
+  setText('lbl-compare-card-sub', s.compareCardSub);
   setText('lbl-batch-title', s.batchCardTitle);
   setText('lbl-batch-sub', s.batchCardSub);
   setText('lbl-apk-title', s.apkCardTitle);
@@ -285,6 +341,7 @@ function setLanguage(lang: Lang, persist = true) {
   renderGallery();
   if (lastInference) {
     renderInferenceResults(lastInference);
+    if (lastCompareResults) renderCompareResults(lastCompareResults);
     redrawCanvas();
   } else {
     elBatchAccPill.textContent = t().batchReady;
@@ -327,12 +384,53 @@ function setProgress(visible: boolean, label = '', ratio = 0) {
   }
 }
 
+function startScanAnimation(phase: 'inferring' | 'saliency', progress = 0) {
+  scanAnim.phase = phase;
+  scanAnim.progress = progress;
+  scanAnim.gridSize = saliencyGridSize;
+  if (prefersReducedMotion()) {
+    scanAnim.active = false;
+    return;
+  }
+  if (!scanAnim.active) {
+    scanAnim.active = true;
+    scanStartMs = performance.now();
+    const tick = (now: number) => {
+      if (!scanAnim.active) return;
+      scanAnim.timeSec = (now - scanStartMs) / 1000;
+      redrawCanvas();
+      scanRafId = requestAnimationFrame(tick);
+    };
+    scanRafId = requestAnimationFrame(tick);
+  }
+}
+
+function stopScanAnimation() {
+  if (scanRafId) {
+    cancelAnimationFrame(scanRafId);
+    scanRafId = 0;
+  }
+  if (scanAnim.active) {
+    scanAnim.active = false;
+    redrawCanvas();
+  }
+}
+
 function redrawCanvas() {
+  const s = t();
   const mod = getModality(activeModalityId);
-  const detectedLabel = lastInference
-    ? getClassPrimary(mod, lastInference.topClass)
-    : '';
-  const confPct = lastInference ? `${(lastInference.topProb * 100).toFixed(1)}%` : '';
+  const explainedIdx =
+    selectedSaliencyClass !== null && lastInference
+      ? selectedSaliencyClass
+      : lastInference
+        ? lastInference.topClass
+        : null;
+  const detectedLabel =
+    explainedIdx !== null ? getClassPrimary(mod, explainedIdx) : '';
+  const confPct =
+    explainedIdx !== null && lastInference
+      ? `${((lastInference.probs[explainedIdx] ?? lastInference.topProb) * 100).toFixed(1)}%`
+      : '';
   const rois: RoiBox[] = lastSaliency ? lastSaliency.rois : [];
 
   renderDiagnosticCanvas(
@@ -343,11 +441,17 @@ function redrawCanvas() {
     rois,
     {
       showHeatmap,
+      showContours,
       showBoxes,
       opacity: heatmapOpacity,
       colormap,
       detectedLabel,
       confidencePct: confPct,
+      splitRatio: splitCompareEnabled ? splitRatio : null,
+      splitLeftLabel: s.splitLeft,
+      splitRightLabel: s.splitRight,
+      hoverPoint,
+      scanAnim: scanAnim.active ? scanAnim : null,
     }
   );
 }
@@ -547,14 +651,49 @@ function renderInferenceResults(res: InferenceResponse) {
     elGtMatchBadge.hidden = true;
   }
 
+  // Multi-label thoracic findings (> 50%) for ChestMNIST
+  if (mod.isMultilabel) {
+    elMultilabelFindings.hidden = false;
+    elMultilabelFindings.replaceChildren();
+    const positives = res.probs
+      .map((prob, idx) => ({ prob, idx }))
+      .filter((x) => x.prob >= 0.5)
+      .sort((a, b) => b.prob - a.prob);
+    if (positives.length === 0) {
+      const nonePill = document.createElement('span');
+      nonePill.className = 'ml-pill neutral';
+      nonePill.textContent = s.multilabelNone;
+      elMultilabelFindings.appendChild(nonePill);
+    } else {
+      const lead = document.createElement('span');
+      lead.className = 'ml-lead';
+      lead.textContent = s.multilabelHeader(positives.length);
+      elMultilabelFindings.appendChild(lead);
+      for (const item of positives.slice(0, 6)) {
+        const pill = document.createElement('span');
+        pill.className = 'ml-pill';
+        pill.textContent = `${getClassPrimary(mod, item.idx)} ${(item.prob * 100).toFixed(0)}%`;
+        elMultilabelFindings.appendChild(pill);
+      }
+    }
+  } else {
+    elMultilabelFindings.hidden = true;
+  }
+
+  const activeSalIdx = selectedSaliencyClass ?? res.topClass;
+  elBtnResetSalClass.hidden = selectedSaliencyClass === null || selectedSaliencyClass === res.topClass;
+
   const indexed = res.probs.map((prob, idx) => ({ prob, idx }));
   indexed.sort((a, b) => b.prob - a.prob);
   const displayed = indexed.slice(0, Math.min(indexed.length, 8));
 
   elProbBars.replaceChildren();
   for (const item of displayed) {
-    const row = document.createElement('div');
-    row.className = 'prob-row';
+    const isExplained = item.idx === activeSalIdx;
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = `prob-row prob-row-btn${isExplained ? ' sal-target' : ''}`;
+    row.title = s.probHint;
 
     const head = document.createElement('div');
     head.className = 'prob-row-head';
@@ -569,6 +708,12 @@ function renderInferenceResults(res: InferenceResponse) {
       gt.textContent = s.gtPill;
       name.appendChild(gt);
     }
+    if (isExplained) {
+      const salBadge = document.createElement('span');
+      salBadge.className = 'sal-badge';
+      salBadge.textContent = 'ROI';
+      name.appendChild(salBadge);
+    }
 
     const pct = document.createElement('span');
     pct.className = 'prob-pct';
@@ -579,12 +724,192 @@ function renderInferenceResults(res: InferenceResponse) {
     const track = document.createElement('div');
     track.className = 'bar-track';
     const fill = document.createElement('div');
-    fill.className = `bar-fill${item.idx === res.topClass ? ' top' : ''}`;
+    const isHighlight = mod.isMultilabel ? item.prob >= 0.5 : item.idx === res.topClass;
+    fill.className = `bar-fill${isHighlight ? ' top' : ''}`;
     fill.style.inlineSize = `${Math.max(1.5, item.prob * 100)}%`;
     track.appendChild(fill);
 
     row.append(head, track);
+    row.addEventListener('click', () => {
+      if (batchRunning || compareRunning || !lastInference) return;
+      requestDifferentialSaliency(item.idx);
+    });
     elProbBars.appendChild(row);
+  }
+}
+
+function requestDifferentialSaliency(targetClass: number) {
+  if (!lastInference) return;
+  const mod = getModality(activeModalityId);
+  selectedSaliencyClass = targetClass === lastInference.topClass ? null : targetClass;
+  renderInferenceResults(lastInference);
+  lastSaliency = null;
+  elKpiRoiMs.textContent = t().computing;
+  const reqId = ++requestCounter;
+  activeRequestId = reqId;
+  startScanAnimation('saliency', 0.05);
+  worker.postMessage({
+    type: 'saliency-class',
+    requestId: reqId,
+    targetClass,
+    saliencyGridSize,
+    isMultilabel: mod.isMultilabel,
+  });
+}
+
+function renderCompareResults(items: ModelCompareItem[]) {
+  const s = t();
+  const mod = getModality(activeModalityId);
+  elCompareCard.hidden = false;
+  elCompareGrid.replaceChildren();
+
+  const okItems = items.filter((i) => !i.error);
+  const counts = new Map<number, number>();
+  for (const it of okItems) {
+    counts.set(it.topClass, (counts.get(it.topClass) ?? 0) + 1);
+  }
+  let bestAgree = 0;
+  for (const c of counts.values()) if (c > bestAgree) bestAgree = c;
+  elCompareConsensus.textContent =
+    okItems.length > 0 && bestAgree === okItems.length
+      ? s.compareConsensusAll(okItems.length)
+      : s.compareConsensusPart(bestAgree, okItems.length);
+
+  for (const item of items) {
+    const fam = MODEL_FAMILIES[item.familyId as ModelFamilyId];
+    const row = document.createElement('div');
+    row.className = `compare-item${item.familyId === activeFamilyId ? ' active-fam' : ''}`;
+
+    const left = document.createElement('div');
+    const title = document.createElement('div');
+    title.className = 'compare-model';
+    title.textContent = fam ? fam.shortName : item.familyId;
+    const pred = document.createElement('div');
+    pred.className = 'compare-pred';
+    pred.textContent = item.error
+      ? item.error
+      : getClassPrimary(mod, item.topClass);
+    const meta = document.createElement('div');
+    meta.className = 'compare-meta';
+    meta.textContent = item.error
+      ? '—'
+      : `${fam ? fam.paramsLabel + ' · ' + fam.compressionLabel : ''} · H=${item.entropy.toFixed(3)}`;
+    left.append(title, pred, meta);
+
+    const right = document.createElement('div');
+    const conf = document.createElement('div');
+    conf.className = 'compare-conf';
+    conf.textContent = item.error ? 'ERR' : `${(item.topProb * 100).toFixed(1)}%`;
+    const lat = document.createElement('div');
+    lat.className = 'compare-lat';
+    lat.textContent = item.error ? '—' : `${item.latencyMs.toFixed(1)} ms`;
+    right.append(conf, lat);
+
+    row.append(left, right);
+    elCompareGrid.appendChild(row);
+  }
+}
+
+async function runCompareAllModels() {
+  if (!currentImage || batchRunning || compareRunning) return;
+  compareRunning = true;
+  elBtnCompareModels.disabled = true;
+  elCompareCard.hidden = false;
+  elCompareConsensus.textContent = t().compareRunning;
+  elCompareGrid.replaceChildren();
+
+  try {
+    const mod = getModality(activeModalityId);
+    const rgba = extractRgba224(currentImage);
+    const familyIds: ModelFamilyId[] = ['zenith_v5_297k', 'zenith_v55_1m2_dr', 'convnext_mf_251k'];
+    const models = familyIds.map((familyId) => {
+      const { localUrl, remoteUrl } = resolveModelUrls(familyId, activeModalityId, APP_BASE_URL);
+      return { familyId, modelKey: `${familyId}:${activeModalityId}`, localUrl, remoteUrl };
+    });
+    const restore = resolveModelUrls(activeFamilyId, activeModalityId, APP_BASE_URL);
+    const reqId = ++requestCounter;
+    const resp = await new Promise<CompareResponse>((resolve, reject) => {
+      pendingCompareResolvers.set(reqId, { resolve, reject });
+      worker.postMessage(
+        {
+          type: 'compare-models',
+          requestId: reqId,
+          rgba: rgba.buffer,
+          isMultilabel: mod.isMultilabel,
+          models,
+          restoreModelKey: `${activeFamilyId}:${activeModalityId}`,
+          restoreLocalUrl: restore.localUrl,
+          restoreRemoteUrl: restore.remoteUrl,
+        },
+        [rgba.buffer]
+      );
+    });
+    lastCompareResults = resp.results;
+    renderCompareResults(resp.results);
+    elCompareCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  } finally {
+    compareRunning = false;
+    elBtnCompareModels.disabled = false;
+    setProgress(false);
+  }
+}
+
+async function handleExportPng() {
+  if (!currentImage || !lastInference) return;
+  const mod = getModality(activeModalityId);
+  const fam = MODEL_FAMILIES[activeFamilyId];
+  const prevHover = hoverPoint;
+  const prevSplit = splitCompareEnabled;
+  hoverPoint = null;
+  splitCompareEnabled = false;
+  redrawCanvas();
+
+  try {
+    const indexed = lastInference.probs
+      .map((prob, idx) => ({ prob, idx }))
+      .sort((a, b) => b.prob - a.prob)
+      .slice(0, 3);
+    const blob = await exportClinicalReportPng(elCanvas, {
+      modalityName: mod.name,
+      organSystem: getOrganSystem(mod),
+      modelName: fam.shortName,
+      modelParams: fam.compressionLabel,
+      latencyMs: lastInference.latencyMs,
+      saliencyMs: lastSaliency ? lastSaliency.saliencyMs : null,
+      detectedPrimary: getClassPrimary(mod, lastInference.topClass),
+      detectedSecondary: getClassSecondary(mod, lastInference.topClass),
+      confidencePct: `${(lastInference.topProb * 100).toFixed(1)}%`,
+      entropy: lastInference.entropy.toFixed(3),
+      sampleTag: currentImageTag,
+      gtBadge: elGtMatchBadge.hidden ? null : elGtMatchBadge.textContent,
+      topProbs: indexed.map((item) => ({
+        label: getClassPrimary(mod, item.idx),
+        pct: `${(item.prob * 100).toFixed(1)}%`,
+        prob: item.prob,
+        isTop: item.idx === lastInference!.topClass,
+      })),
+      lang: activeLang,
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `zenith-medfound-${activeModalityId}.png`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+
+    const lbl = document.getElementById('lbl-export-title');
+    if (lbl) {
+      lbl.textContent = t().exportDone;
+      setTimeout(() => {
+        lbl.textContent = t().exportBtnTitle;
+      }, 1800);
+    }
+  } finally {
+    hoverPoint = prevHover;
+    splitCompareEnabled = prevSplit;
+    redrawCanvas();
   }
 }
 
@@ -638,6 +963,9 @@ async function runSample(sample: SampleEntry, userTriggered = true) {
   elHudSampleTag.textContent = currentImageTag;
   lastInference = null;
   lastSaliency = null;
+  selectedSaliencyClass = null;
+  lastCompareResults = null;
+  elCompareCard.hidden = true;
   const s = t();
   elPredEs.textContent = s.loadingSample;
   elPredEn.textContent = `${mod.name} · ONNX WASM`;
@@ -670,6 +998,9 @@ async function runUploadedFile(file: File) {
   elHudSampleTag.textContent = `${s.localTagPrefix} · ${currentImageTag}`;
   lastInference = null;
   lastSaliency = null;
+  selectedSaliencyClass = null;
+  lastCompareResults = null;
+  elCompareCard.hidden = true;
   elPredEs.textContent = s.loadingSample;
   elPredEn.textContent = `${mod.name} · ${s.privacyBadge}`;
   elGtMatchBadge.hidden = true;
@@ -825,6 +1156,7 @@ worker.addEventListener('message', (event: MessageEvent) => {
     const s = t();
     if (data.phase === 'ready' || data.phase === 'error') {
       setProgress(false);
+      stopScanAnimation();
     } else if (data.phase === 'downloading') {
       setProgress(true, s.workerDownloading, data.progress ?? 0.2);
     } else if (data.phase === 'loading-local') {
@@ -833,8 +1165,12 @@ worker.addEventListener('message', (event: MessageEvent) => {
       setProgress(true, s.workerCompiling, data.progress ?? 0.85);
     } else if (data.phase === 'inferring') {
       setProgress(true, s.workerInferring, 0.65);
+      if (!batchRunning) startScanAnimation('inferring', 0.5);
     } else if (data.phase === 'saliency') {
       setProgress(true, s.workerSaliency(saliencyGridSize), data.progress ?? 0.3);
+      if (!batchRunning) startScanAnimation('saliency', data.progress ?? 0.3);
+    } else if (data.phase === 'comparing') {
+      setProgress(true, s.workerComparing, data.progress ?? 0.4);
     }
     return;
   }
@@ -859,7 +1195,18 @@ worker.addEventListener('message', (event: MessageEvent) => {
     if (sal.requestId === activeRequestId) {
       lastSaliency = sal;
       elKpiRoiMs.textContent = `${sal.saliencyMs.toFixed(0)} ms`;
+      stopScanAnimation();
       redrawCanvas();
+    }
+    return;
+  }
+
+  if (data.type === 'compare-result') {
+    const cmp = data as CompareResponse;
+    const resolver = pendingCompareResolvers.get(cmp.requestId);
+    if (resolver) {
+      pendingCompareResolvers.delete(cmp.requestId);
+      resolver.resolve(cmp);
     }
     return;
   }
@@ -976,7 +1323,7 @@ function setRoiPrecision(grid: 3 | 5) {
   elBtnRoiPrecise.classList.toggle('active', grid === 5);
   if (currentImage && !batchRunning) {
     lastSaliency = null;
-    elKpiRoiMs.textContent = 'Calculando…';
+    elKpiRoiMs.textContent = t().computing;
     void dispatchInference(currentImage, true);
   }
 }
@@ -1030,7 +1377,8 @@ function wireEvents() {
       void runSample(activeSample, true);
     } else if (currentImage) {
       lastSaliency = null;
-      elKpiRoiMs.textContent = 'Calculando…';
+      selectedSaliencyClass = null;
+      elKpiRoiMs.textContent = t().computing;
       void dispatchInference(currentImage, true);
     }
   });
@@ -1040,9 +1388,141 @@ function wireEvents() {
     redrawCanvas();
   });
 
+  elChkContours.addEventListener('change', () => {
+    showContours = elChkContours.checked;
+    redrawCanvas();
+  });
+
   elChkBoxes.addEventListener('change', () => {
     showBoxes = elChkBoxes.checked;
     redrawCanvas();
+  });
+
+  elChkSplit.addEventListener('change', () => {
+    splitCompareEnabled = elChkSplit.checked;
+    elCanvasStage.classList.toggle('split-active', splitCompareEnabled);
+    if (splitCompareEnabled) {
+      elCanvasStage.setAttribute('tabindex', '0');
+    } else {
+      elCanvasStage.removeAttribute('tabindex');
+    }
+    redrawCanvas();
+  });
+
+  // Split-compare curtain drag + live hover/touch pixel attribution inspector
+  const updatePointerInteraction = (clientX: number, clientY: number, isDragging: boolean) => {
+    const rect = elCanvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const nx = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    const ny = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+
+    if (splitCompareEnabled && isDragging) {
+      splitRatio = Math.max(0.05, Math.min(0.95, nx));
+      hoverPoint = null;
+      elHudInspector.hidden = true;
+      redrawCanvas();
+      return;
+    }
+
+    if (lastSaliency && !scanAnim.active) {
+      const val = sampleAttentionAt(lastSaliency.grid, lastSaliency.gridSize, nx, ny);
+      if (val !== null) {
+        hoverPoint = { nx, ny, value: val };
+        elHudInspector.hidden = false;
+        elHudInspector.textContent = t().inspectorAt(
+          Math.round(val * 100),
+          nx.toFixed(2),
+          ny.toFixed(2)
+        );
+        redrawCanvas();
+      }
+    }
+  };
+
+  elCanvasStage.addEventListener('pointerdown', (e) => {
+    if (!splitCompareEnabled) return;
+    splitDragging = true;
+    elCanvasStage.setPointerCapture(e.pointerId);
+    updatePointerInteraction(e.clientX, e.clientY, true);
+  });
+
+  elCanvasStage.addEventListener('pointermove', (e) => {
+    updatePointerInteraction(e.clientX, e.clientY, splitDragging);
+  });
+
+  elCanvasStage.addEventListener('pointerup', (e) => {
+    if (splitDragging) {
+      splitDragging = false;
+      try {
+        elCanvasStage.releasePointerCapture(e.pointerId);
+      } catch {
+        // Ignore release errors
+      }
+    }
+  });
+
+  elCanvasStage.addEventListener('pointerleave', () => {
+    splitDragging = false;
+    if (hoverPoint) {
+      hoverPoint = null;
+      elHudInspector.hidden = true;
+      redrawCanvas();
+    }
+  });
+
+  elCanvasStage.addEventListener('keydown', (e) => {
+    if (!splitCompareEnabled) return;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      e.preventDefault();
+      splitRatio = Math.max(0.05, Math.min(0.95, splitRatio + (e.key === 'ArrowRight' ? 0.05 : -0.05)));
+      redrawCanvas();
+    }
+  });
+
+  // Drag & Drop medical image onto canvas stage + Ctrl+V clipboard paste
+  elCanvasStage.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    elCanvasStage.classList.add('drag-over');
+    elCanvasDropHint.hidden = false;
+  });
+  elCanvasStage.addEventListener('dragleave', () => {
+    elCanvasStage.classList.remove('drag-over');
+    elCanvasDropHint.hidden = true;
+  });
+  elCanvasStage.addEventListener('drop', (e) => {
+    e.preventDefault();
+    elCanvasStage.classList.remove('drag-over');
+    elCanvasDropHint.hidden = true;
+    const file = e.dataTransfer?.files?.[0];
+    if (file && file.type.startsWith('image/')) {
+      void runUploadedFile(file);
+    }
+  });
+  window.addEventListener('paste', (e) => {
+    const items = e.clipboardData?.items;
+    if (!items) return;
+    for (const item of items) {
+      if (item.type.startsWith('image/')) {
+        const file = item.getAsFile();
+        if (file) {
+          void runUploadedFile(file);
+          break;
+        }
+      }
+    }
+  });
+
+  elBtnResetSalClass.addEventListener('click', () => {
+    if (!lastInference || batchRunning || compareRunning) return;
+    requestDifferentialSaliency(lastInference.topClass);
+  });
+
+  elBtnCompareModels.addEventListener('click', () => {
+    void runCompareAllModels();
+  });
+
+  elBtnExportPng.addEventListener('click', () => {
+    void handleExportPng();
   });
 
   elBtnRoiFast.addEventListener('click', () => setRoiPrecision(3));

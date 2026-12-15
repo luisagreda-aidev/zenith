@@ -1722,7 +1722,11 @@ a {
   .workspace[data-mobile-tab='models'] .viewer-panel,
   .workspace[data-mobile-tab='models'] .hero-diagnosis-card,
   .workspace[data-mobile-tab='models'] .prob-card,
+  .workspace[data-mobile-tab='models'] .compare-card,
   .workspace[data-mobile-tab='models'] .batch-card {
+    display: none;
+  }
+  .workspace[data-mobile-tab='test'] .compare-card {
     display: none;
   }
 }
@@ -1837,4 +1841,230 @@ dialog::backdrop {
   padding: 0.45rem 0.68rem;
   border-radius: 10px;
   background: var(--glass-soft);
+}
+
+/* ==========================================================================
+   v1.1 Clinical Interactive Overlays (Split Compare, Inspector, Drop, Diff ROI, 3-Model Compare)
+   Uses Modern Web Guidance color-mix(in oklab, ...) + prefers-reduced-motion safety.
+   ========================================================================== */
+.canvas-stage.split-active {
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.canvas-stage.drag-over {
+  border-color: #d4ff89;
+  box-shadow: 0 0 0 3px rgba(212, 255, 137, 0.35), 0 18px 42px -12px rgba(10, 38, 32, 0.48);
+}
+
+.hud-inspector {
+  position: absolute;
+  inset-block-end: 12px;
+  inset-inline-start: 12px;
+  padding: 0.28rem 0.68rem;
+  border-radius: 999px;
+  background: rgba(9, 24, 20, 0.84);
+  border: 1px solid rgba(212, 255, 137, 0.48);
+  color: #f4ffe0;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  backdrop-filter: blur(10px);
+  pointer-events: none;
+  z-index: 4;
+}
+
+.canvas-drop-hint {
+  position: absolute;
+  inset: 10px;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  text-align: center;
+  border-radius: calc(var(--radius-lg) - 6px);
+  border: 2px dashed #d4ff89;
+  background: rgba(9, 26, 22, 0.84);
+  color: #f4ffe0;
+  font-family: var(--font-display);
+  font-size: 0.96rem;
+  font-weight: 700;
+  backdrop-filter: blur(10px);
+  pointer-events: none;
+  z-index: 6;
+}
+
+.canvas-drop-hint[hidden] {
+  display: none;
+}
+
+/* Multi-Label Positive Findings Strip (ChestMNIST) */
+.multilabel-findings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.38rem;
+  margin-block-start: -0.15rem;
+}
+
+.multilabel-findings[hidden] {
+  display: none;
+}
+
+.ml-lead {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: rgba(235, 250, 243, 0.84);
+}
+
+.ml-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.2rem 0.58rem;
+  border-radius: 999px;
+  background: rgba(212, 255, 137, 0.2);
+  border: 1px solid rgba(212, 255, 137, 0.5);
+  color: #f6ffe5;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.ml-pill.neutral {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #e6f5ee;
+}
+
+/* Interactive Differential Saliency Probability Rows */
+.prob-head-tags {
+  display: flex;
+  align-items: center;
+  gap: 0.42rem;
+}
+
+.chip-reset-sal {
+  border: 1px solid color-mix(in oklab, var(--accent) 44%, transparent);
+  background: color-mix(in oklab, var(--accent-soft) 85%, transparent);
+  color: var(--accent);
+  border-radius: 999px;
+  padding: 0.2rem 0.62rem;
+  font-family: var(--font-display);
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.chip-reset-sal:hover {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.prob-row-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  inline-size: 100%;
+  padding: 0.4rem 0.54rem;
+  margin-inline: -0.54rem;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.prob-row-btn:hover {
+  background: color-mix(in oklab, var(--accent-soft) 55%, transparent);
+  border-color: color-mix(in oklab, var(--accent) 26%, transparent);
+}
+
+.prob-row-btn.sal-target {
+  background: color-mix(in oklab, var(--accent-soft) 82%, transparent);
+  border-color: color-mix(in oklab, var(--accent) 48%, transparent);
+}
+
+.sal-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.08rem 0.42rem;
+  margin-inline-start: 0.4rem;
+  border-radius: 999px;
+  background: #19695a;
+  color: #d4ff89;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+}
+
+/* 3-Model Architecture Comparison Card */
+.compare-card[hidden] {
+  display: none;
+}
+
+.compare-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.55rem;
+}
+
+.compare-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.25rem 0.65rem;
+  align-items: center;
+  padding: 0.68rem 0.82rem;
+  border-radius: 14px;
+  background: var(--glass-soft);
+  border: 1px solid var(--border);
+}
+
+.compare-item.active-fam {
+  border-color: color-mix(in oklab, var(--accent) 48%, transparent);
+  background: color-mix(in oklab, var(--accent-soft) 65%, var(--glass-soft));
+}
+
+.compare-model {
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.compare-meta {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
+
+.compare-pred {
+  font-family: var(--font-display);
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.compare-conf {
+  text-align: end;
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.compare-lat {
+  text-align: end;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prob-row-btn,
+  .action-tile,
+  .progress-fill {
+    transition: none !important;
+  }
 }

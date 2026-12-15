@@ -68,18 +68,41 @@ export interface UiStrings {
   modelOptionConvnext: string;
   vsMedvit: string;
   heatmapToggle: string;
+  contoursToggle: string;
   boxesToggle: string;
+  splitToggle: string;
   roiFast: string;
   roiPrecise: string;
   opacityLabel: string;
   paletteLabel: string;
   paletteBotanical: string;
+  paletteTurbo: string;
   paletteInferno: string;
   paletteViridis: string;
+  splitLeft: string;
+  splitRight: string;
+  inspectorAt: (pct: number, x: string, y: string) => string;
+  dropHint: string;
   captureTitle: string;
   captureDesc: string;
   uploadTitle: string;
   uploadDesc: string;
+  compareBtnTitle: string;
+  compareBtnDesc: string;
+  exportBtnTitle: string;
+  exportBtnDesc: string;
+  exportDone: string;
+  probHint: string;
+  resetPrimaryClass: string;
+  explainingBadge: (label: string) => string;
+  compareCardTitle: string;
+  compareCardSub: string;
+  compareRunning: string;
+  compareConsensusAll: (n: number) => string;
+  compareConsensusPart: (k: number, n: number) => string;
+  workerComparing: string;
+  multilabelHeader: (n: number) => string;
+  multilabelNone: string;
   batchTitlePrefix: string;
   batchTitleSuffix: string;
   batchDesc: string;
@@ -187,18 +210,41 @@ export const STRINGS: Record<Lang, UiStrings> = {
     modelOptionConvnext: 'ConvNeXt-MF · 251K (648× · HF)',
     vsMedvit: 'vs MedViTV2-L',
     heatmapToggle: 'Mapa de calor',
+    contoursToggle: 'Contornos',
     boxesToggle: 'Recuadro ROI',
+    splitToggle: 'Comparar',
     roiFast: 'Rápido 3×3',
     roiPrecise: 'Preciso 5×5',
     opacityLabel: 'Opacidad del mapa',
     paletteLabel: 'Paleta',
     paletteBotanical: 'Botánica',
+    paletteTurbo: 'Turbo',
     paletteInferno: 'Inferno',
     paletteViridis: 'Viridis',
+    splitLeft: 'ORIGINAL',
+    splitRight: 'IA ROI',
+    inspectorAt: (pct, x, y) => `Atención ${pct}% · (${x}, ${y})`,
+    dropHint: 'Suelta la imagen médica aquí para analizar localmente',
     captureTitle: 'Capturar foto',
     captureDesc: 'Usar cámara en vivo',
     uploadTitle: 'Subir imagen',
-    uploadDesc: 'Analizar estudio local',
+    uploadDesc: 'PNG/JPG, arrastrar o Ctrl+V',
+    compareBtnTitle: 'Comparar 3 modelos',
+    compareBtnDesc: 'v5 · v5.5 · ConvNeXt en vivo',
+    exportBtnTitle: 'Exportar PNG',
+    exportBtnDesc: 'Reporte clínico anotado',
+    exportDone: '✓ PNG descargado',
+    probHint: 'Toca cualquier clase para explicar su mapa de atención ROI',
+    resetPrimaryClass: 'Ver principal',
+    explainingBadge: (label) => `ROI: ${label}`,
+    compareCardTitle: 'Comparador Local · 3 Arquitecturas',
+    compareCardSub: 'Consenso en vivo sobre la imagen activa (100% en tu dispositivo)',
+    compareRunning: 'Evaluando 3 modelos…',
+    compareConsensusAll: (n) => `✓ Consenso ${n}/${n}`,
+    compareConsensusPart: (k, n) => `Mayoría ${k}/${n}`,
+    workerComparing: 'Comparando Zenith v5, v5.5 y ConvNeXt-MF…',
+    multilabelHeader: (n) => `${n} hallazgos > 50%:`,
+    multilabelNone: 'Sin hallazgos > 50% (Normal)',
     batchTitlePrefix: 'Auditar ',
     batchTitleSuffix: ' muestras de test',
     batchDesc: 'Mide precisión real y FPS en tu dispositivo',
@@ -238,7 +284,7 @@ export const STRINGS: Record<Lang, UiStrings> = {
     apkCardBadge: '100% Offline',
     apkCardSub:
       'Instala Zenith-MedFound de forma nativa en tu teléfono Android con los 6 modelos ONNX integrados (0% cómputo en servidor, funciona incluso en modo avión).',
-    apkDlTitle: 'Descargar Zenith-MedFound v1.0.0 (.apk)',
+    apkDlTitle: 'Descargar Zenith-MedFound v1.1.0 (.apk)',
     apkDlDesc: 'Android 7.0+ · Motor ONNX WASM local · Descarga directa',
     provTitle: 'Benchmarks Publicados & Certificación',
     provLeanBadge: 'Lean 4 · 66 Teoremas',
@@ -307,18 +353,41 @@ export const STRINGS: Record<Lang, UiStrings> = {
     modelOptionConvnext: 'ConvNeXt-MF · 251K (648× · HF)',
     vsMedvit: 'vs MedViTV2-L',
     heatmapToggle: 'Heatmap',
+    contoursToggle: 'Contours',
     boxesToggle: 'ROI Box',
+    splitToggle: 'Compare',
     roiFast: 'Fast 3×3',
     roiPrecise: 'Precise 5×5',
     opacityLabel: 'Map opacity',
     paletteLabel: 'Palette',
     paletteBotanical: 'Botanical',
+    paletteTurbo: 'Turbo',
     paletteInferno: 'Inferno',
     paletteViridis: 'Viridis',
+    splitLeft: 'ORIGINAL',
+    splitRight: 'AI ROI',
+    inspectorAt: (pct, x, y) => `Attention ${pct}% · (${x}, ${y})`,
+    dropHint: 'Drop medical image here for 100% local analysis',
     captureTitle: 'Capture photo',
     captureDesc: 'Use live camera',
     uploadTitle: 'Upload image',
-    uploadDesc: 'Analyze local study',
+    uploadDesc: 'PNG/JPG, drag or Ctrl+V',
+    compareBtnTitle: 'Compare 3 models',
+    compareBtnDesc: 'v5 · v5.5 · ConvNeXt live',
+    exportBtnTitle: 'Export PNG',
+    exportBtnDesc: 'Annotated clinical report',
+    exportDone: '✓ PNG saved',
+    probHint: 'Tap any class to inspect its ROI attention map',
+    resetPrimaryClass: 'Show primary',
+    explainingBadge: (label) => `ROI: ${label}`,
+    compareCardTitle: 'On-Device Comparison · 3 Architectures',
+    compareCardSub: 'Live consensus on active study (100% on your device)',
+    compareRunning: 'Evaluating 3 models…',
+    compareConsensusAll: (n) => `✓ Consensus ${n}/${n}`,
+    compareConsensusPart: (k, n) => `Majority ${k}/${n}`,
+    workerComparing: 'Comparing Zenith v5, v5.5 & ConvNeXt-MF…',
+    multilabelHeader: (n) => `${n} findings > 50%:`,
+    multilabelNone: 'No findings > 50% (Normal)',
     batchTitlePrefix: 'Audit ',
     batchTitleSuffix: ' test samples',
     batchDesc: 'Measure real accuracy & FPS on your device',
@@ -358,7 +427,7 @@ export const STRINGS: Record<Lang, UiStrings> = {
     apkCardBadge: '100% Offline',
     apkCardSub:
       'Install Zenith-MedFound natively on your Android phone with all 6 ONNX models bundled inside (0% server compute, works even in Airplane Mode).',
-    apkDlTitle: 'Download Zenith-MedFound v1.0.0 (.apk)',
+    apkDlTitle: 'Download Zenith-MedFound v1.1.0 (.apk)',
     apkDlDesc: 'Android 7.0+ · Local ONNX WASM engine · Direct download',
     provTitle: 'Published Benchmarks & Certification',
     provLeanBadge: 'Lean 4 · 66 Theorems',

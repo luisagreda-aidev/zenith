@@ -77,6 +77,7 @@ def train_single_specialist(
     domain_rand: bool = False,
     max_params: int = 298_000,
     save_ckpt_dir: Optional[str] = None,
+    batch_size_cap: int = 0,
 ) -> Dict:
     torch.manual_seed(seed)
     np.random.seed(seed)
@@ -154,6 +155,9 @@ def train_single_specialist(
     params = count_parameters(model)
     amp_ok = device.type == "cuda"
     amp_dtype = torch.bfloat16 if (amp_ok and torch.cuda.is_bf16_supported()) else torch.float16
+    scaler = torch.amp.GradScaler("cuda", enabled=(amp_ok and amp_dtype == torch.float16))
+    eval_bs = min(192, max(batch_size_cap, 64)) if batch_size_cap > 0 else 192
+    eval_tta_bs = min(160, max(batch_size_cap, 64)) if batch_size_cap > 0 else 160
 
     # Differential parameter groups (gentle backbone fine-tuning + fast head adaptation)
     if ckpt is not None:
@@ -209,48 +213,67 @@ def train_single_specialist(
             ep_batches = 0
             perm = torch.randperm(n_tr, device=dataset.splits["train"][0].device)
             # Small datasets benefit from repeated mini-passes per epoch so EMA stays smooth
+            micro_bs = min(stage_bs, batch_size_cap) if batch_size_cap > 0 else stage_bs
             for start in range(0, n_tr, stage_bs):
                 idx = perm[start : start + stage_bs]
                 if idx.numel() < 4:
                     continue
                 if use_compile and n_tr >= stage_bs and idx.numel() < stage_bs:
                     continue
-                xb, yb = dataset.fetch_batch("train", idx, resolution=res, device=device)
-                aug_s = 1.0 if dataset.n_train < 30_000 else 0.85
-                xb = augment_medical_gpu(
-                    xb, isotropic=dataset.isotropic, strength=aug_s, domain_rand=domain_rand
-                )
-                xb, y_soft = apply_mixup_cutmix_gpu(
-                    xb, yb,
-                    num_classes=dataset.n_classes,
-                    is_multilabel=dataset.is_multilabel,
-                    mixup_alpha=0.25 if dataset.n_train < 15_000 else 0.15,
-                    cutmix_alpha=0.40 if dataset.n_train < 15_000 else 0.25,
-                    label_smoothing=0.05,
-                )
                 opt.zero_grad(set_to_none=True)
-                with torch.amp.autocast(device_type=device.type, dtype=amp_dtype, enabled=amp_ok):
-                    if isinstance(model, ZenithMultigridV5Net):
-                        _, loop_logits = train_forward(xb)
-                        loss = deep_supervision_soft_loss(
-                            loop_logits,
-                            y_soft,
-                            is_multilabel=dataset.is_multilabel,
-                            pos_weight=dataset.class_weights if dataset.is_multilabel else None,
-                        )
-                    else:
-                        logits = train_forward(xb)
-                        if dataset.is_multilabel:
-                            loss = F.binary_cross_entropy_with_logits(
-                                logits, y_soft, pos_weight=dataset.class_weights
+                batch_n = int(idx.numel())
+                batch_loss_accum = torch.zeros((), device=device)
+                for mb_start in range(0, batch_n, micro_bs):
+                    mb_idx = idx[mb_start : mb_start + micro_bs]
+                    if mb_idx.numel() < 2:
+                        continue
+                    xb, yb = dataset.fetch_batch("train", mb_idx, resolution=res, device=device)
+                    aug_s = 1.0 if dataset.n_train < 30_000 else 0.85
+                    xb = augment_medical_gpu(
+                        xb, isotropic=dataset.isotropic, strength=aug_s, domain_rand=domain_rand
+                    )
+                    xb, y_soft = apply_mixup_cutmix_gpu(
+                        xb, yb,
+                        num_classes=dataset.n_classes,
+                        is_multilabel=dataset.is_multilabel,
+                        mixup_alpha=0.25 if dataset.n_train < 15_000 else 0.15,
+                        cutmix_alpha=0.40 if dataset.n_train < 15_000 else 0.25,
+                        label_smoothing=0.05,
+                    )
+                    with torch.amp.autocast(device_type=device.type, dtype=amp_dtype, enabled=amp_ok):
+                        if isinstance(model, ZenithMultigridV5Net):
+                            _, loop_logits = train_forward(xb)
+                            mb_loss = deep_supervision_soft_loss(
+                                loop_logits,
+                                y_soft,
+                                is_multilabel=dataset.is_multilabel,
+                                pos_weight=dataset.class_weights if dataset.is_multilabel else None,
                             )
                         else:
-                            loss = -(y_soft * F.log_softmax(logits, dim=-1)).sum(dim=-1).mean()
-                loss.backward()
-                torch.nn.utils.clip_grad_norm_(model.parameters(), 2.0, foreach=True)
-                opt.step()
+                            logits = train_forward(xb)
+                            if dataset.is_multilabel:
+                                mb_loss = F.binary_cross_entropy_with_logits(
+                                    logits, y_soft, pos_weight=dataset.class_weights
+                                )
+                            else:
+                                mb_loss = -(y_soft * F.log_softmax(logits, dim=-1)).sum(dim=-1).mean()
+                    weight = float(mb_idx.numel()) / float(batch_n)
+                    scaled_mb_loss = mb_loss * weight if weight < 1.0 else mb_loss
+                    if scaler.is_enabled():
+                        scaler.scale(scaled_mb_loss).backward()
+                    else:
+                        scaled_mb_loss.backward()
+                    batch_loss_accum.add_(scaled_mb_loss.detach())
+                if scaler.is_enabled():
+                    scaler.unscale_(opt)
+                    torch.nn.utils.clip_grad_norm_(model.parameters(), 2.0, foreach=True)
+                    scaler.step(opt)
+                    scaler.update()
+                else:
+                    torch.nn.utils.clip_grad_norm_(model.parameters(), 2.0, foreach=True)
+                    opt.step()
                 ema.update(model)
-                ep_loss_sum.add_(loss.detach())
+                ep_loss_sum.add_(batch_loss_accum)
                 ep_batches += 1
 
             ep_dt = max(time.perf_counter() - ep_t0, 1e-3)
@@ -260,7 +283,7 @@ def train_single_specialist(
             if ep_local % eval_every == 0 or ep_local == stage_epochs:
                 ema.apply(model)
                 vm, _, _ = evaluate_multigrid_split(
-                    model, dataset, split="val", resolution=res, batch_size=max(stage_bs, 192), tta_mode="raw"
+                    model, dataset, split="val", resolution=res, batch_size=max(micro_bs, eval_bs), tta_mode="raw"
                 )
                 v_auc = float(vm["auc"])
                 val_curve.append(round(v_auc, 4))
@@ -317,7 +340,7 @@ def train_single_specialist(
             else:
                 sd_soup[k] = sd_best[k]
         model.load_state_dict({k: v.to(device) for k, v in sd_soup.items()})
-        soup_m, _, _ = evaluate_multigrid_split(model, dataset, split="val", resolution=224, batch_size=192, tta_mode="raw")
+        soup_m, _, _ = evaluate_multigrid_split(model, dataset, split="val", resolution=224, batch_size=eval_bs, tta_mode="raw")
         if float(soup_m["auc"]) >= top_ckpts[0][0]:
             best_val_auc = max(best_val_auc, float(soup_m["auc"]))
         else:
@@ -334,7 +357,7 @@ def train_single_specialist(
     best_tta_name, best_tta_mode, best_tta_scales, best_val_tta_auc = "raw_224", "raw", (224,), -1.0
     for cname, tmode, scales in tta_candidates:
         vm, _, _ = evaluate_multigrid_split(
-            model, dataset, split="val", resolution=224, batch_size=160,
+            model, dataset, split="val", resolution=224, batch_size=eval_tta_bs,
             tta_mode=tmode, multiscale_res=scales,
         )
         if float(vm["auc"]) > best_val_tta_auc:
@@ -343,10 +366,10 @@ def train_single_specialist(
 
     # SINGLE HELD-OUT OFFICIAL `test` AUDIT USING THE `val`-SELECTED POLICY!
     test_raw_m, _, _ = evaluate_multigrid_split(
-        model, dataset, split="test", resolution=224, batch_size=192, tta_mode="raw"
+        model, dataset, split="test", resolution=224, batch_size=eval_bs, tta_mode="raw"
     )
     test_tta_m, test_probs, test_targs = evaluate_multigrid_split(
-        model, dataset, split="test", resolution=224, batch_size=160,
+        model, dataset, split="test", resolution=224, batch_size=eval_tta_bs,
         tta_mode=best_tta_mode, multiscale_res=best_tta_scales,
     )
     elapsed = round(time.perf_counter() - t0, 1)
@@ -419,6 +442,12 @@ def main() -> None:
     parser.add_argument("--domain_rand", action="store_true", help="Enable v5.5 stain/gamma domain randomization")
     parser.add_argument("--compile", action="store_true", help="Enable torch.compile Triton kernel fusion on CUDA")
     parser.add_argument("--save_ckpt", action="store_true", help="Save per-seed specialist checkpoints (.pt) into output_dir/specialists/")
+    parser.add_argument(
+        "--batch_size_cap",
+        type=int,
+        default=0,
+        help="Optional micro-batch cap for <=16GB GPUs (e.g. 64 on Colab T4) using exact gradient accumulation to preserve effective batch size.",
+    )
     args = parser.parse_args()
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -438,7 +467,8 @@ def main() -> None:
         else 0.0
     )
     use_vram_resident = (vram_gb >= 80.0) or (
-        args.dataset in ("breastmnist", "retinamnist", "pneumoniamnist", "dermamnist", "bloodmnist")
+        vram_gb >= 12.0
+        and args.dataset in ("breastmnist", "retinamnist", "pneumoniamnist", "dermamnist", "bloodmnist")
     )
     ds = MedMNISTPlusDataset(
         args.dataset,
@@ -485,7 +515,7 @@ def main() -> None:
             ds, ckpt=ckpt, seed=s, device=device, status_cb=_update_status,
             is_baseline_convnext=is_cn_main, epochs_scale=args.epochs_scale,
             use_compile=args.compile, domain_rand=args.domain_rand, max_params=args.max_params,
-            save_ckpt_dir=save_dir,
+            save_ckpt_dir=save_dir, batch_size_cap=args.batch_size_cap,
         )
         seed_results.append(res)
 

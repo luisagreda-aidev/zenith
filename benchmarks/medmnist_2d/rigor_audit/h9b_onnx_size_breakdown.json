@@ -1,0 +1,416 @@
+{
+  "hypothesis": "H9b_onnx_size_breakdown",
+  "provenance": {
+    "command": "scripts/rigor_audit/h9_onnx_size_breakdown.py",
+    "git_commit": "1031d195d52314a65bfd2c0b0f7cfbfa8eb9904e",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "onnx_version": "1.23.2",
+    "onnxruntime_version": "1.32.0",
+    "timestamp_utc": "2026-12-15T17:09:51Z",
+    "eval_images": "first 64 real test images of bloodmnist (224x224)"
+  },
+  "results": {
+    "zenith_v5_297k/fp32": {
+      "source": "paper/hf_release/onnx/zenith_v5_297k/zenith_v5_bloodmnist_224_fp32.onnx",
+      "breakdown": {
+        "file_kb": 2398.5,
+        "initializers_kb": 1160.7,
+        "initializers_by_dtype_kb": {
+          "FLOAT": 1160.7
+        },
+        "nodes_kb": 1216.0,
+        "of_which_name_strings_kb": 968.8,
+        "of_which_constant_nodes_kb": 379.5,
+        "value_info_kb": 0.0,
+        "n_nodes": 8588,
+        "n_value_info": 0,
+        "n_conv": 144,
+        "n_conv_integer": 0,
+        "n_matmul_integer": 0,
+        "top_ops": [
+          [
+            "Constant",
+            3417
+          ],
+          [
+            "Mul",
+            1438
+          ],
+          [
+            "Add",
+            891
+          ],
+          [
+            "Slice",
+            739
+          ],
+          [
+            "Concat",
+            253
+          ],
+          [
+            "Sub",
+            229
+          ],
+          [
+            "Shape",
+            211
+          ],
+          [
+            "Reshape",
+            190
+          ]
+        ]
+      },
+      "no_value_info": {
+        "file_kb": 2398.5,
+        "gzip_kb": 1190.4,
+        "max_abs_diff_vs_original": 0.0,
+        "top1_agreement_pct": 100.0
+      },
+      "no_value_info_short_names": {
+        "file_kb": 1527.6,
+        "gzip_kb": 1136.0,
+        "max_abs_diff_vs_original": 0.0,
+        "top1_agreement_pct": 100.0
+      },
+      "original_gzip_kb": 1190.4
+    },
+    "zenith_v5_297k/int8_dyn": {
+      "source": "paper/hf_release/onnx/zenith_v5_297k/zenith_v5_bloodmnist_224_int8_dyn.onnx",
+      "breakdown": {
+        "file_kb": 2375.1,
+        "initializers_kb": 339.3,
+        "initializers_by_dtype_kb": {
+          "FLOAT": 46.0,
+          "INT64": 9.8,
+          "UINT8": 283.5
+        },
+        "nodes_kb": 1409.4,
+        "of_which_name_strings_kb": 1145.9,
+        "of_which_constant_nodes_kb": 379.5,
+        "value_info_kb": 585.1,
+        "n_nodes": 9423,
+        "n_value_info": 8591,
+        "n_conv": 0,
+        "n_conv_integer": 144,
+        "n_matmul_integer": 4,
+        "top_ops": [
+          [
+            "Constant",
+            3417
+          ],
+          [
+            "Mul",
+            1734
+          ],
+          [
+            "Add",
+            1018
+          ],
+          [
+            "Slice",
+            739
+          ],
+          [
+            "Reshape",
+            313
+          ],
+          [
+            "Concat",
+            253
+          ],
+          [
+            "Sub",
+            229
+          ],
+          [
+            "Shape",
+            211
+          ]
+        ]
+      },
+      "no_value_info": {
+        "file_kb": 1773.3,
+        "gzip_kb": 410.2,
+        "max_abs_diff_vs_original": 0.0,
+        "top1_agreement_pct": 100.0
+      },
+      "no_value_info_short_names": {
+        "file_kb": 729.9,
+        "gzip_kb": 349.0,
+        "max_abs_diff_vs_original": 0.0,
+        "top1_agreement_pct": 100.0
+      },
+      "original_gzip_kb": 470.5
+    },
+    "zenith_v55_1m2_dr/fp32": {
+      "source": "paper/hf_release/onnx/zenith_v55_1m2_dr/zenith_v55_bloodmnist_224_fp32.onnx",
+      "breakdown": {
+        "file_kb": 6038.2,
+        "initializers_kb": 4799.8,
+        "initializers_by_dtype_kb": {
+          "FLOAT": 4799.8
+        },
+        "nodes_kb": 1216.5,
+        "of_which_name_strings_kb": 968.7,
+        "of_which_constant_nodes_kb": 380.1,
+        "value_info_kb": 0.0,
+        "n_nodes": 8588,
+        "n_value_info": 0,
+        "n_conv": 144,
+        "n_conv_integer": 0,
+        "n_matmul_integer": 0,
+        "top_ops": [
+          [
+            "Constant",
+            3417
+          ],
+          [
+            "Mul",
+            1438
+          ],
+          [
+            "Add",
+            891
+          ],
+          [
+            "Slice",
+            739
+          ],
+          [
+            "Concat",
+            253
+          ],
+          [
+            "Sub",
+            229
+          ],
+          [
+            "Shape",
+            211
+          ],
+          [
+            "Reshape",
+            190
+          ]
+        ]
+      },
+      "no_value_info": {
+        "file_kb": 6038.2,
+        "gzip_kb": 4568.1,
+        "max_abs_diff_vs_original": 0.0,
+        "top1_agreement_pct": 100.0
+      },
+      "no_value_info_short_names": {
+        "file_kb": 5167.4,
+        "gzip_kb": 4513.2,
+        "max_abs_diff_vs_original": 0.0,
+        "top1_agreement_pct": 100.0
+      },
+      "original_gzip_kb": 4568.1
+    },
+    "zenith_v55_1m2_dr/int8_dyn": {
+      "source": "paper/hf_release/onnx/zenith_v55_1m2_dr/zenith_v55_bloodmnist_224_int8_dyn.onnx",
+      "breakdown": {
+        "file_kb": 3317.2,
+        "initializers_kb": 1279.6,
+        "initializers_by_dtype_kb": {
+          "FLOAT": 86.7,
+          "INT64": 9.8,
+          "UINT8": 1183.1
+        },
+        "nodes_kb": 1409.9,
+        "of_which_name_strings_kb": 1145.8,
+        "of_which_constant_nodes_kb": 380.1,
+        "value_info_kb": 586.2,
+        "n_nodes": 9423,
+        "n_value_info": 8591,
+        "n_conv": 0,
+        "n_conv_integer": 144,
+        "n_matmul_integer": 4,
+        "top_ops": [
+          [
+            "Constant",
+            3417
+          ],
+          [
+            "Mul",
+            1734
+          ],
+          [
+            "Add",
+            1018
+          ],
+          [
+            "Slice",
+            739
+          ],
+          [
+            "Reshape",
+            313
+          ],
+          [
+            "Concat",
+            253
+          ],
+          [
+            "Sub",
+            229
+          ],
+          [
+            "Shape",
+            211
+          ]
+        ]
+      },
+      "no_value_info": {
+        "file_kb": 2714.2,
+        "gzip_kb": 1193.9,
+        "max_abs_diff_vs_original": 0.0,
+        "top1_agreement_pct": 100.0
+      },
+      "no_value_info_short_names": {
+        "file_kb": 1670.8,
+        "gzip_kb": 1131.8,
+        "max_abs_diff_vs_original": 0.0,
+        "top1_agreement_pct": 100.0
+      },
+      "original_gzip_kb": 1254.3
+    },
+    "convnext_mf_251k/fp32": {
+      "source": "paper/hf_release/onnx/convnext_mf_251k/convnext_mf_bloodmnist_224_fp32.onnx",
+      "breakdown": {
+        "file_kb": 1030.1,
+        "initializers_kb": 983.3,
+        "initializers_by_dtype_kb": {
+          "FLOAT": 983.3
+        },
+        "nodes_kb": 45.6,
+        "of_which_name_strings_kb": 33.5,
+        "of_which_constant_nodes_kb": 9.4,
+        "value_info_kb": 0.0,
+        "n_nodes": 305,
+        "n_value_info": 0,
+        "n_conv": 36,
+        "n_conv_integer": 0,
+        "n_matmul_integer": 0,
+        "top_ops": [
+          [
+            "Constant",
+            80
+          ],
+          [
+            "Mul",
+            51
+          ],
+          [
+            "Add",
+            38
+          ],
+          [
+            "Conv",
+            36
+          ],
+          [
+            "Reshape",
+            32
+          ],
+          [
+            "Shape",
+            16
+          ],
+          [
+            "InstanceNormalization",
+            15
+          ],
+          [
+            "Div",
+            9
+          ]
+        ]
+      },
+      "no_value_info": {
+        "file_kb": 1030.1,
+        "gzip_kb": 918.2,
+        "max_abs_diff_vs_original": 0.0,
+        "top1_agreement_pct": 100.0
+      },
+      "no_value_info_short_names": {
+        "file_kb": 997.8,
+        "gzip_kb": 915.2,
+        "max_abs_diff_vs_original": 0.0,
+        "top1_agreement_pct": 100.0
+      },
+      "original_gzip_kb": 918.2
+    },
+    "convnext_mf_251k/int8_dyn": {
+      "source": "paper/hf_release/onnx/convnext_mf_251k/convnext_mf_bloodmnist_224_int8_dyn.onnx",
+      "breakdown": {
+        "file_kb": 380.1,
+        "initializers_kb": 265.3,
+        "initializers_by_dtype_kb": {
+          "FLOAT": 18.8,
+          "INT64": 1.8,
+          "UINT8": 244.7
+        },
+        "nodes_kb": 90.9,
+        "of_which_name_strings_kb": 74.7,
+        "of_which_constant_nodes_kb": 9.4,
+        "value_info_kb": 21.3,
+        "n_nodes": 512,
+        "n_value_info": 307,
+        "n_conv": 0,
+        "n_conv_integer": 36,
+        "n_matmul_integer": 3,
+        "top_ops": [
+          [
+            "Mul",
+            129
+          ],
+          [
+            "Constant",
+            80
+          ],
+          [
+            "Add",
+            65
+          ],
+          [
+            "Reshape",
+            56
+          ],
+          [
+            "DynamicQuantizeLinear",
+            39
+          ],
+          [
+            "Cast",
+            39
+          ],
+          [
+            "ConvInteger",
+            36
+          ],
+          [
+            "Shape",
+            16
+          ]
+        ]
+      },
+      "no_value_info": {
+        "file_kb": 358.2,
+        "gzip_kb": 241.2,
+        "max_abs_diff_vs_original": 0.0,
+        "top1_agreement_pct": 100.0
+      },
+      "no_value_info_short_names": {
+        "file_kb": 283.8,
+        "gzip_kb": 236.4,
+        "max_abs_diff_vs_original": 0.0,
+        "top1_agreement_pct": 100.0
+      },
+      "original_gzip_kb": 244.4
+    }
+  }
+}

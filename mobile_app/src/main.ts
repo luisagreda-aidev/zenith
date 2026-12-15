@@ -1,4 +1,5 @@
 import './style.css';
+import { Capacitor } from '@capacitor/core';
 import {
   MODALITIES,
   MODEL_FAMILIES,
@@ -93,6 +94,7 @@ const pendingCacheResolvers = new Map<
 
 // DOM references
 const elModalityPills = document.getElementById('modality-pills')!;
+const elModalitySelect = document.getElementById('modality-select') as HTMLSelectElement;
 const elBtnAllModalities = document.getElementById('btn-all-modalities') as HTMLButtonElement;
 const elFamilySelect = document.getElementById('model-family-select') as HTMLSelectElement;
 const elModelMetaPill = document.getElementById('model-meta-pill')!;
@@ -117,6 +119,8 @@ const elSelColormap = document.getElementById('sel-colormap') as HTMLSelectEleme
 const elInputCamera = document.getElementById('input-camera') as HTMLInputElement;
 const elInputUpload = document.getElementById('input-upload') as HTMLInputElement;
 const elBtnRunBatch = document.getElementById('btn-run-batch') as HTMLButtonElement;
+const elBatchBtnTitle = document.getElementById('batch-btn-title')!;
+const elBatchBtnDesc = document.getElementById('batch-btn-desc')!;
 const elGallery = document.getElementById('test-gallery')!;
 const elGalleryCount = document.getElementById('gallery-count-pill')!;
 const elGalleryCaption = document.getElementById('gallery-caption')!;
@@ -202,6 +206,42 @@ function redrawCanvas() {
   );
 }
 
+function setMobileTab(tab: string) {
+  elWorkspace.setAttribute('data-mobile-tab', tab);
+  document.querySelectorAll<HTMLButtonElement>('.nav-item').forEach((b) => {
+    const isActive = (b.dataset.nav ?? 'diagnose') === tab;
+    b.classList.toggle('active', isActive);
+    if (isActive) {
+      b.setAttribute('aria-current', 'page');
+    } else {
+      b.removeAttribute('aria-current');
+    }
+  });
+}
+
+function populateModalitySelect() {
+  elModalitySelect.replaceChildren();
+  const grpOffline = document.createElement('optgroup');
+  grpOffline.label = 'Offline · 6 especialidades (instantáneas)';
+  const grpCloud = document.createElement('optgroup');
+  grpCloud.label = 'Bajo demanda · 6 adicionales (Hugging Face)';
+
+  for (const mod of MODALITIES) {
+    const opt = document.createElement('option');
+    opt.value = mod.id;
+    const badge = mod.sotaBeat ? 'SOTA' : mod.bundledOffline ? 'Offline' : 'HF';
+    const shortArea = mod.organSystem.split(' · ')[0];
+    opt.textContent = `${mod.name} · ${shortArea} (${badge})`;
+    if (mod.bundledOffline) {
+      grpOffline.appendChild(opt);
+    } else {
+      grpCloud.appendChild(opt);
+    }
+  }
+  elModalitySelect.append(grpOffline, grpCloud);
+  elModalitySelect.value = activeModalityId;
+}
+
 function renderModalityPills() {
   elModalityPills.replaceChildren();
   const visible = showAllModalities
@@ -231,6 +271,7 @@ function renderModalityPills() {
     elModalityPills.appendChild(btn);
   }
   elBtnAllModalities.textContent = showAllModalities ? 'Solo 6 Offline' : '+ 6 más (12/12)';
+  elModalitySelect.value = activeModalityId;
 }
 
 function renderProvenance() {
@@ -268,15 +309,19 @@ function renderGallery() {
   const mod = getModality(activeModalityId);
 
   if (!modManifest || modManifest.samples.length === 0) {
-    elGalleryCount.textContent = 'Sube imagen';
+    elGalleryCount.textContent = 'Sin muestras locales';
     elGalleryCaption.textContent =
-      'Esta modalidad se descarga bajo demanda desde Hugging Face y se guarda offline. Usa Cámara o Subir imagen para diagnosticar cualquier muestra.';
+      'Esta modalidad se descarga bajo demanda desde Hugging Face y se guarda offline. Usa Capturar foto o Subir imagen para diagnosticar.';
     elBtnRunBatch.disabled = true;
+    elBatchBtnTitle.textContent = 'Requiere imagen propia';
+    elBatchBtnDesc.textContent = 'Sube o captura un estudio para evaluar esta especialidad';
     return;
   }
 
   elBtnRunBatch.disabled = false;
-  elGalleryCount.textContent = `${modManifest.samples.length} de ${modManifest.totalTestSetSize.toLocaleString()} test`;
+  elBatchBtnTitle.textContent = `Auditar ${modManifest.samples.length} muestras de test`;
+  elBatchBtnDesc.textContent = 'Mide precisión real y FPS en tu dispositivo';
+  elGalleryCount.textContent = `${modManifest.samples.length} / ${modManifest.totalTestSetSize.toLocaleString()} test`;
   elGalleryCaption.textContent = `Muestras reales estratificadas del split oficial test de ${mod.name}. Toca cualquiera para diagnosticar y localizar ROI.`;
 
   for (const sample of modManifest.samples) {
@@ -304,6 +349,10 @@ function renderGallery() {
     card.append(img, meta);
     card.addEventListener('click', () => {
       if (batchRunning) return;
+      if (window.innerWidth < 900 && elWorkspace.getAttribute('data-mobile-tab') === 'test') {
+        setMobileTab('diagnose');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
       void runSample(sample, true);
     });
     elGallery.appendChild(card);
@@ -549,7 +598,12 @@ async function runBatchTestSuite() {
 
       row.append(dot, info, confEl, msEl);
       row.addEventListener('click', () => {
-        if (!batchRunning) void runSample(sample, true);
+        if (batchRunning) return;
+        if (window.innerWidth < 900 && elWorkspace.getAttribute('data-mobile-tab') === 'test') {
+          setMobileTab('diagnose');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        void runSample(sample, true);
       });
       elBatchRows.appendChild(row);
     }
@@ -791,6 +845,19 @@ function wireEvents() {
     renderModalityPills();
   });
 
+  elModalitySelect.addEventListener('change', () => {
+    if (batchRunning) {
+      elModalitySelect.value = activeModalityId;
+      return;
+    }
+    const nextId = elModalitySelect.value;
+    const mod = getModality(nextId);
+    if (!mod.bundledOffline && !showAllModalities) {
+      showAllModalities = true;
+    }
+    void selectModality(nextId, true);
+  });
+
   elFamilySelect.addEventListener('change', () => {
     activeFamilyId = elFamilySelect.value as ModelFamilyId;
     renderProvenance();
@@ -868,14 +935,11 @@ function wireEvents() {
     }
   });
 
-  // Mobile floating dock tabs
+  // Modern liquid-glass bottom app bar tabs
   document.querySelectorAll<HTMLButtonElement>('.nav-item').forEach((btn) => {
     btn.addEventListener('click', () => {
       const tab = btn.dataset.nav ?? 'diagnose';
-      elWorkspace.setAttribute('data-mobile-tab', tab);
-      document.querySelectorAll('.nav-item').forEach((b) => {
-        b.classList.toggle('active', b === btn);
-      });
+      setMobileTab(tab);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
   });
@@ -884,6 +948,11 @@ function wireEvents() {
 }
 
 async function bootstrap() {
+  if (Capacitor.isNativePlatform()) {
+    document.getElementById('apk-download-card')?.setAttribute('hidden', '');
+    document.getElementById('btn-download-apk')?.setAttribute('hidden', '');
+  }
+  populateModalitySelect();
   wireEvents();
   renderModalityPills();
   renderProvenance();

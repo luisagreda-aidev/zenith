@@ -64,6 +64,21 @@
         </div>
 
         <div class="topbar-actions">
+          <a
+            href="./downloads/zenith-medfound-v1.0.0.apk"
+            download="zenith-medfound-v1.0.0.apk"
+            id="btn-download-apk"
+            class="icon-btn icon-btn-apk"
+            aria-label="Descargar app nativa Android (.apk)"
+            title="Descargar APK Android instalable (100% offline)"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="5" y="2" width="14" height="20" rx="2.5"></rect>
+              <path d="M12 7v7"></path>
+              <polyline points="9 11 12 14 15 11"></polyline>
+              <line x1="10" y1="18" x2="14" y2="18"></line>
+            </svg>
+          </a>
           <button
             type="button"
             id="btn-cache"
@@ -116,12 +131,16 @@
           </button>
         </div>
         <div class="model-bar">
+          <label class="model-select-wrap mobile-modality-wrap" for="modality-select">
+            <span class="micro-label">Especialidad</span>
+            <select id="modality-select" class="select-clean" aria-label="Seleccionar especialidad clínica"></select>
+          </label>
           <label class="model-select-wrap" for="model-family-select">
             <span class="micro-label">Modelo ONNX</span>
             <select id="model-family-select" class="select-clean">
-              <option value="zenith_v5_297k">Zenith v5 (297K · 548× compresión · Offline)</option>
-              <option value="zenith_v55_1m2_dr">Zenith v5.5 (1.23M + DomainRand · SOTA · HF Cache)</option>
-              <option value="convnext_mf_251k">ConvNeXt-MF (251K · 648× compresión · HF Cache)</option>
+              <option value="zenith_v5_297k">Zenith v5 · 297K (548× · Offline)</option>
+              <option value="zenith_v55_1m2_dr">Zenith v5.5 · 1.23M (SOTA · HF)</option>
+              <option value="convnext_mf_251k">ConvNeXt-MF · 251K (648× · HF)</option>
             </select>
           </label>
           <div id="model-meta-pill" class="model-meta-pill"></div>
@@ -202,54 +221,78 @@
               </div>
 
               <div class="colormap-group">
+                <span class="micro-label">Paleta</span>
                 <select id="sel-colormap" class="select-compact" aria-label="Paleta del mapa de calor">
-                  <option value="clinical">Paleta Botánica</option>
-                  <option value="inferno">Paleta Inferno</option>
-                  <option value="viridis">Paleta Viridis</option>
+                  <option value="clinical">Botánica</option>
+                  <option value="inferno">Inferno</option>
+                  <option value="viridis">Viridis</option>
                 </select>
               </div>
             </div>
           </div>
 
-          <!-- Action Buttons: Camera, Upload, Batch Benchmark -->
-          <div class="action-bar">
-            <label class="btn btn-glass">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-                <circle cx="12" cy="13" r="4"></circle>
-              </svg>
-              <span>Cámara</span>
+          <!-- Clear Self-Explanatory Clinical Action Tiles -->
+          <div class="action-bar" role="group" aria-label="Acciones de diagnóstico y evaluación">
+            <label class="action-tile action-tile-glass" title="Abrir cámara del teléfono para capturar una imagen médica y analizarla localmente">
+              <span class="action-icon-badge" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                  <circle cx="12" cy="13" r="4"></circle>
+                </svg>
+              </span>
+              <span class="action-copy">
+                <span class="action-title">Capturar foto</span>
+                <span class="action-desc">Usar cámara en vivo</span>
+              </span>
               <input type="file" id="input-camera" accept="image/*" capture="environment" hidden />
             </label>
 
-            <label class="btn btn-glass">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                <polyline points="17 8 12 3 7 8"></polyline>
-                <line x1="12" y1="3" x2="12" y2="15"></line>
-              </svg>
-              <span>Subir imagen</span>
+            <label class="action-tile action-tile-glass" title="Cargar una imagen PNG o JPG desde tu galería para diagnóstico local sin subirla a la nube">
+              <span class="action-icon-badge" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="17 8 12 3 7 8"></polyline>
+                  <line x1="12" y1="3" x2="12" y2="15"></line>
+                </svg>
+              </span>
+              <span class="action-copy">
+                <span class="action-title">Subir imagen</span>
+                <span class="action-desc">Analizar estudio local</span>
+              </span>
               <input type="file" id="input-upload" accept="image/*" hidden />
             </label>
 
-            <button type="button" id="btn-run-batch" class="btn btn-primary">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            <button
+              type="button"
+              id="btn-run-batch"
+              class="action-tile action-tile-primary"
+              title="Ejecutar inferencia en vivo sobre todas las muestras oficiales de test de esta especialidad para medir precisión real y FPS"
+            >
+              <span class="action-icon-badge primary" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1">
+                  <polygon points="6 4 20 12 6 20 6 4"></polygon>
+                </svg>
+              </span>
+              <span class="action-copy">
+                <span id="batch-btn-title" class="action-title">Auditar 6 muestras de test</span>
+                <span id="batch-btn-desc" class="action-desc">Mide precisión real y FPS en tu dispositivo</span>
+              </span>
+              <svg class="action-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <polyline points="9 18 15 12 9 6"></polyline>
               </svg>
-              <span>Auditar Test Set</span>
             </button>
           </div>
 
           <!-- Official MedMNIST+ Held-Out Test Gallery -->
           <div class="gallery-block">
-            <div class="block-head">
-              <div>
-                <h2 class="section-title">Muestras Oficiales Held-Out Test</h2>
-                <p id="gallery-caption" class="section-sub">
-                  Imágenes reales del split oficial de test sin fuga. Toca una muestra para inferencia + localización ROI local.
-                </p>
+            <div class="block-head-stack">
+              <div class="block-head-row">
+                <h2 class="section-title">Muestras Oficiales de Test</h2>
+                <span id="gallery-count-pill" class="metric-chip">6 muestras</span>
               </div>
-              <span id="gallery-count-pill" class="metric-chip">6 muestras</span>
+              <p id="gallery-caption" class="section-sub">
+                Imágenes reales del split oficial de test sin fuga. Toca una muestra para inferencia + localización ROI local.
+              </p>
             </div>
             <div id="test-gallery" class="test-gallery"></div>
           </div>
@@ -336,17 +379,50 @@
 
           <!-- Live Batch Test Benchmark Card -->
           <div id="batch-card" class="glass-card batch-card">
-            <div class="block-head">
-              <div>
+            <div class="block-head-stack">
+              <div class="block-head-row">
                 <h2 class="section-title">Auditoría en Vivo · Test Oficial</h2>
-                <p class="section-sub">Inferencia real en este dispositivo (sin servidor)</p>
+                <span id="batch-acc-pill" class="metric-chip">Listo</span>
               </div>
-              <span id="batch-acc-pill" class="metric-chip">Listo</span>
+              <p class="section-sub">Inferencia real en este dispositivo (sin servidor)</p>
             </div>
             <div id="batch-summary" class="batch-empty">
-              Pulsa <strong>Auditar Test Set</strong> para evaluar en vivo todas las muestras oficiales de test de esta modalidad en tu CPU/GPU local y medir precisión real y FPS.
+              Pulsa <strong>Auditar 6 muestras de test</strong> para evaluar en vivo todas las muestras oficiales de esta modalidad en tu CPU/GPU local y medir precisión real y FPS.
             </div>
             <div id="batch-rows" class="batch-rows"></div>
+          </div>
+
+          <!-- Native Android APK Direct Download Card (hidden automatically inside Capacitor app) -->
+          <div id="apk-download-card" class="glass-card apk-card">
+            <div class="block-head-stack">
+              <div class="block-head-row">
+                <h2 class="section-title">App Móvil Android (.APK)</h2>
+                <span class="metric-chip">100% Offline</span>
+              </div>
+              <p class="section-sub">
+                Instala Zenith-MedFound de forma nativa en tu teléfono Android con los 6 modelos ONNX integrados (0% cómputo en servidor, funciona incluso en modo avión).
+              </p>
+            </div>
+            <a
+              href="./downloads/zenith-medfound-v1.0.0.apk"
+              download="zenith-medfound-v1.0.0.apk"
+              class="action-tile action-tile-primary apk-dl-btn"
+            >
+              <span class="action-icon-badge primary" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+              </span>
+              <span class="action-copy">
+                <span class="action-title">Descargar Zenith-MedFound v1.0.0 (.apk)</span>
+                <span class="action-desc">Android 7.0+ · Motor ONNX WASM local · Descarga directa</span>
+              </span>
+              <svg class="action-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </a>
           </div>
 
           <!-- Scientific Provenance & Lean 4 Glass Card -->
@@ -370,24 +446,28 @@
         </aside>
       </main>
 
-      <!-- Floating Pill Mobile Dock (inspired by dark forest capsule navigation) -->
+      <!-- Modern Adaptive Liquid-Glass Floating Bottom App Bar -->
+      <div class="mobile-nav-veil" aria-hidden="true"></div>
       <nav class="mobile-nav" aria-label="Navegación móvil">
-        <button type="button" class="nav-item active" data-nav="diagnose">
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <rect x="3" y="3" width="18" height="18" rx="4"></rect>
-            <circle cx="12" cy="12" r="4"></circle>
+        <button type="button" class="nav-item active" data-nav="diagnose" aria-current="page">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8V6a2 2 0 0 1 2-2h2"></path>
+            <path d="M4 16v2a2 2 0 0 0 2 2h2"></path>
+            <path d="M16 4h2a2 2 0 0 1 2 2v2"></path>
+            <path d="M16 20h2a2 2 0 0 0 2-2v-2"></path>
+            <circle cx="12" cy="12" r="3"></circle>
           </svg>
           <span>Diagnóstico</span>
         </button>
         <button type="button" class="nav-item" data-nav="test">
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M9 11l3 3L22 4"></path>
-            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+            <path d="M21 12v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h11"></path>
           </svg>
           <span>Test Oficial</span>
         </button>
         <button type="button" class="nav-item" data-nav="models">
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
             <polyline points="2 17 12 22 22 17"></polyline>
             <polyline points="2 12 12 17 22 12"></polyline>

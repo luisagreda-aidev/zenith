@@ -30,8 +30,14 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  // Let the inference worker manage Hugging Face & large ONNX caching directly
-  if (url.hostname === 'huggingface.co' || url.pathname.endsWith('.onnx')) return;
+  // Let the inference worker manage Hugging Face & large ONNX caching directly, and stream APKs directly
+  if (
+    url.hostname === 'huggingface.co' ||
+    url.pathname.endsWith('.onnx') ||
+    url.pathname.endsWith('.apk')
+  ) {
+    return;
+  }
   if (url.origin !== self.location.origin) return;
 
   // Immutable static binaries/images: Cache-First for instant offline speed

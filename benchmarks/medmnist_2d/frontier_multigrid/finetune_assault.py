@@ -20,6 +20,8 @@ splits of MedMNIST+ across 28->64->128->224) and fine-tunes a specialist `<300K`
 
 import argparse
 import os
+import platform
+import subprocess
 import sys
 import time
 from datetime import datetime, timezone
@@ -77,12 +79,16 @@ def train_single_specialist(
     domain_rand: bool = False,
     max_params: int = 298_000,
     save_ckpt_dir: Optional[str] = None,
+    save_probs_dir: Optional[str] = None,
     batch_size_cap: int = 0,
+    deterministic: bool = False,
 ) -> Dict:
     torch.manual_seed(seed)
     np.random.seed(seed)
     if device.type == "cuda":
         torch.cuda.manual_seed_all(seed)
+    if deterministic:
+        use_compile = False
 
     ep128_base, ep224_base, bs = adaptive_finetune_schedule(dataset.n_train)
     # Foundation checkpoint already trained through 28->64->128->224: fine-tune DIRECTLY at 224x224!
@@ -169,7 +175,7 @@ def train_single_specialist(
         param_groups = [{"params": list(model.parameters()), "lr": lr_head}]
 
     adam_kw = {"weight_decay": 2.5e-2 if dataset.n_train < 15_000 else 1.5e-2}
-    if device.type == "cuda":
+    if device.type == "cuda" and not deterministic:
         adam_kw["fused"] = True
     opt = torch.optim.AdamW(param_groups, **adam_kw)
     steps_per_ep = max(dataset.n_train // bs, 1)
@@ -365,7 +371,7 @@ def train_single_specialist(
             best_tta_name, best_tta_mode, best_tta_scales = cname, tmode, scales
 
     # SINGLE HELD-OUT OFFICIAL `test` AUDIT USING THE `val`-SELECTED POLICY!
-    test_raw_m, _, _ = evaluate_multigrid_split(
+    test_raw_m, test_raw_probs, test_raw_targs = evaluate_multigrid_split(
         model, dataset, split="test", resolution=224, batch_size=eval_bs, tta_mode="raw"
     )
     test_tta_m, test_probs, test_targs = evaluate_multigrid_split(
@@ -373,6 +379,18 @@ def train_single_specialist(
         tta_mode=best_tta_mode, multiscale_res=best_tta_scales,
     )
     elapsed = round(time.perf_counter() - t0, 1)
+    saved_probs_path: Optional[str] = None
+    if save_probs_dir is not None:
+        os.makedirs(save_probs_dir, exist_ok=True)
+        saved_probs_path = os.path.join(save_probs_dir, f"{dataset.name}_{model_label}_seed{seed}_probs.npz")
+        np.savez_compressed(
+            saved_probs_path,
+            raw_probs=test_raw_probs.astype(np.float32),
+            tta_probs=test_probs.astype(np.float32),
+            targets=test_targs,
+            selected_tta=np.array(best_tta_name),
+            is_multilabel=np.array(bool(dataset.is_multilabel)),
+        )
     saved_ckpt_path: Optional[str] = None
     if save_ckpt_dir is not None:
         os.makedirs(save_ckpt_dir, exist_ok=True)
@@ -414,8 +432,12 @@ def train_single_specialist(
         "test_tta_auc": round(float(test_tta_m["auc"]), 4),
         "test_tta_acc": round(float(test_tta_m["acc"]), 2),
         "saved_ckpt": saved_ckpt_path,
+        "saved_probs": saved_probs_path,
+        "amp_dtype": str(amp_dtype),
+        "deterministic": bool(deterministic),
         "seconds": elapsed,
         "_test_probs": test_probs,
+        "_test_raw_probs": test_raw_probs,
         "_test_targs": test_targs,
     }
 
@@ -442,6 +464,12 @@ def main() -> None:
     parser.add_argument("--domain_rand", action="store_true", help="Enable v5.5 stain/gamma domain randomization")
     parser.add_argument("--compile", action="store_true", help="Enable torch.compile Triton kernel fusion on CUDA")
     parser.add_argument("--save_ckpt", action="store_true", help="Save per-seed specialist checkpoints (.pt) into output_dir/specialists/")
+    parser.add_argument("--save_probs", action="store_true", help="Save per-seed raw & TTA test probabilities (.npz) into output_dir/probs/")
+    parser.add_argument(
+        "--deterministic",
+        action="store_true",
+        help="Enable strict deterministic mode (cudnn.benchmark=False, deterministic algorithms, TF32 off, compile off).",
+    )
     parser.add_argument(
         "--batch_size_cap",
         type=int,
@@ -451,7 +479,16 @@ def main() -> None:
     args = parser.parse_args()
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    if device.type == "cuda":
+    if args.deterministic:
+        os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
+        torch.use_deterministic_algorithms(True, warn_only=True)
+        if device.type == "cuda":
+            torch.set_num_threads(max(int(os.environ.get("OMP_NUM_THREADS", "2")), 1))
+            torch.backends.cuda.matmul.allow_tf32 = False
+            torch.backends.cudnn.allow_tf32 = False
+            torch.backends.cudnn.benchmark = False
+            torch.backends.cudnn.deterministic = True
+    elif device.type == "cuda":
         torch.set_num_threads(max(int(os.environ.get("OMP_NUM_THREADS", "2")), 1))
         torch.backends.cuda.matmul.allow_tf32 = True
         torch.backends.cudnn.allow_tf32 = True
@@ -509,13 +546,15 @@ def main() -> None:
     # 1. Run target architecture (`zenith` v5/v5.5 OR pretrained `convnext` MedFound ablation) across all seeds
     is_cn_main = args.arch == "convnext"
     save_dir = os.path.join(args.output_dir, "specialists") if args.save_ckpt else None
+    probs_dir = os.path.join(args.output_dir, "probs") if args.save_probs else None
     seed_results = []
     for s in args.seeds:
         res = train_single_specialist(
             ds, ckpt=ckpt, seed=s, device=device, status_cb=_update_status,
             is_baseline_convnext=is_cn_main, epochs_scale=args.epochs_scale,
-            use_compile=args.compile, domain_rand=args.domain_rand, max_params=args.max_params,
-            save_ckpt_dir=save_dir, batch_size_cap=args.batch_size_cap,
+            use_compile=(args.compile and not args.deterministic), domain_rand=args.domain_rand,
+            max_params=args.max_params, save_ckpt_dir=save_dir, save_probs_dir=probs_dir,
+            batch_size_cap=args.batch_size_cap, deterministic=args.deterministic,
         )
         seed_results.append(res)
 
@@ -548,12 +587,33 @@ def main() -> None:
 
     # Clean non-serializable arrays before saving report
     clean_seeds = [{k: v for k, v in r.items() if not k.startswith("_")} for r in seed_results]
+    try:
+        git_commit = subprocess.check_output(
+            ["git", "-C", os.path.abspath(os.path.join(os.path.dirname(__file__), "../../..")), "rev-parse", "HEAD"],
+            text=True,
+            stderr=subprocess.DEVNULL,
+        ).strip()
+    except Exception:
+        git_commit = "unknown"
     final_report = {
         "dataset": ds.name,
         "arch": args.arch,
         "domain_rand": args.domain_rand,
         "phase": "done",
         "resolution": 224,
+        "provenance": {
+            "command": " ".join(sys.argv),
+            "git_commit": git_commit,
+            "gpu_name": torch.cuda.get_device_name(device) if device.type == "cuda" else "CPU",
+            "platform": platform.platform(),
+            "torch_version": torch.__version__,
+            "cuda_version": torch.version.cuda,
+            "amp_dtype": clean_seeds[0].get("amp_dtype", "unknown"),
+            "deterministic": bool(args.deterministic),
+            "compile": bool(args.compile and not args.deterministic),
+            "batch_size_cap": int(args.batch_size_cap),
+            "timestamp_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        },
         "params_single": params_single,
         "params_ensemble": params_single * len(args.seeds),
         "compression_single_vs_medvitv2l": round(MEDVITV2L_PARAMS / max(params_single, 1), 1),

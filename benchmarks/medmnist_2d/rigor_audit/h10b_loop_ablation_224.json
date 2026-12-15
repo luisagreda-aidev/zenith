@@ -1,0 +1,79 @@
+{
+ "hypothesis": "H10b: does the trained Stage-4 loop contract (Lean hypothesis hf_lip) and does iterating help?",
+ "provenance": {
+  "git_commit": "d224106310cf4bf9130ae85c51063d9604d7da5d",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "device": "cpu",
+  "torch_version": "2.15.0+cpu",
+  "split": "val (test never loaded)",
+  "checkpoint": "paper/hf_release/pytorch/zenith_medfound_v5_297k.pt",
+  "checkpoint_sha256": "aadf64c68ad8aee7fbe75c8b6a65712cb4b4089d672a0c38df9ff87855a5ba61",
+  "model": "Phase-1 foundation Zenith-MedFound-v5 297K with its per-dataset head (NOT Phase-2 specialists)",
+  "date_utc": "2026-12-15",
+  "provenance_added_after_run": true,
+  "command": "scripts/rigor_audit/h10b_loop_ablation.py --data bloodmnist=<224> breastmnist=<224> --n 400 --bs 32",
+  "git_note": "HEAD at run time; the pilot imports only zenith_core (clean in the working tree)"
+ },
+ "results": {
+  "bloodmnist": {
+   "n": 400,
+   "res": 224,
+   "configs": {
+    "trained (2, 3, 4, 4)": {
+     "val_auc": 0.9989,
+     "val_acc": 0.9725
+    },
+    "stage1 -> 1 loop": {
+     "val_auc": 0.9989,
+     "val_acc": 0.9725
+    },
+    "stage2 -> 1 loop": {
+     "val_auc": 0.9981,
+     "val_acc": 0.9675
+    },
+    "stage3 -> 1 loop": {
+     "val_auc": 0.9984,
+     "val_acc": 0.96
+    },
+    "stage4 -> 1 loop": {
+     "val_auc": 0.9989,
+     "val_acc": 0.9775
+    },
+    "all stages 1 loop": {
+     "val_auc": 0.9977,
+     "val_acc": 0.955
+    }
+   }
+  },
+  "breastmnist": {
+   "n": 78,
+   "res": 224,
+   "configs": {
+    "trained (2, 3, 4, 4)": {
+     "val_auc": 0.8488,
+     "val_acc": 0.8077
+    },
+    "stage1 -> 1 loop": {
+     "val_auc": 0.8321,
+     "val_acc": 0.7949
+    },
+    "stage2 -> 1 loop": {
+     "val_auc": 0.8162,
+     "val_acc": 0.7821
+    },
+    "stage3 -> 1 loop": {
+     "val_auc": 0.8321,
+     "val_acc": 0.7692
+    },
+    "stage4 -> 1 loop": {
+     "val_auc": 0.8638,
+     "val_acc": 0.8333
+    },
+    "all stages 1 loop": {
+     "val_auc": 0.8212,
+     "val_acc": 0.8333
+    }
+   }
+  }
+ }
+}

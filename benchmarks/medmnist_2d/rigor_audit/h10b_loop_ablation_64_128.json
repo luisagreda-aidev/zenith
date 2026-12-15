@@ -1,0 +1,140 @@
+{
+ "hypothesis": "H10b: does the trained Stage-4 loop contract (Lean hypothesis hf_lip) and does iterating help?",
+ "provenance": {
+  "git_commit": "d224106310cf4bf9130ae85c51063d9604d7da5d",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "device": "cpu",
+  "torch_version": "2.15.0+cpu",
+  "split": "val (test never loaded)",
+  "checkpoint": "paper/hf_release/pytorch/zenith_medfound_v5_297k.pt",
+  "checkpoint_sha256": "aadf64c68ad8aee7fbe75c8b6a65712cb4b4089d672a0c38df9ff87855a5ba61",
+  "model": "Phase-1 foundation Zenith-MedFound-v5 297K with its per-dataset head (NOT Phase-2 specialists)",
+  "date_utc": "2026-12-15",
+  "provenance_added_after_run": true,
+  "command": "scripts/rigor_audit/h10b_loop_ablation.py --data dermamnist=<64> organamnist=<64> pneumoniamnist=<64> retinamnist=<128> --n 1024",
+  "note": "Resolutions 64/128 px are below the final training resolution (224 px).",
+  "git_note": "HEAD at run time; the pilot imports only zenith_core (clean in the working tree)"
+ },
+ "results": {
+  "dermamnist": {
+   "n": 1003,
+   "res": 64,
+   "configs": {
+    "trained (2, 3, 4, 4)": {
+     "val_auc": 0.839,
+     "val_acc": 0.671
+    },
+    "stage1 -> 1 loop": {
+     "val_auc": 0.8525,
+     "val_acc": 0.654
+    },
+    "stage2 -> 1 loop": {
+     "val_auc": 0.8524,
+     "val_acc": 0.679
+    },
+    "stage3 -> 1 loop": {
+     "val_auc": 0.8549,
+     "val_acc": 0.673
+    },
+    "stage4 -> 1 loop": {
+     "val_auc": 0.8457,
+     "val_acc": 0.659
+    },
+    "all stages 1 loop": {
+     "val_auc": 0.886,
+     "val_acc": 0.6899
+    }
+   }
+  },
+  "organamnist": {
+   "n": 1024,
+   "res": 64,
+   "configs": {
+    "trained (2, 3, 4, 4)": {
+     "val_auc": 0.9678,
+     "val_acc": 0.665
+    },
+    "stage1 -> 1 loop": {
+     "val_auc": 0.9753,
+     "val_acc": 0.7158
+    },
+    "stage2 -> 1 loop": {
+     "val_auc": 0.9627,
+     "val_acc": 0.6758
+    },
+    "stage3 -> 1 loop": {
+     "val_auc": 0.9622,
+     "val_acc": 0.6543
+    },
+    "stage4 -> 1 loop": {
+     "val_auc": 0.9673,
+     "val_acc": 0.6387
+    },
+    "all stages 1 loop": {
+     "val_auc": 0.9685,
+     "val_acc": 0.7236
+    }
+   }
+  },
+  "pneumoniamnist": {
+   "n": 524,
+   "res": 64,
+   "configs": {
+    "trained (2, 3, 4, 4)": {
+     "val_auc": 0.9685,
+     "val_acc": 0.9084
+    },
+    "stage1 -> 1 loop": {
+     "val_auc": 0.9752,
+     "val_acc": 0.9141
+    },
+    "stage2 -> 1 loop": {
+     "val_auc": 0.9766,
+     "val_acc": 0.8817
+    },
+    "stage3 -> 1 loop": {
+     "val_auc": 0.9688,
+     "val_acc": 0.8511
+    },
+    "stage4 -> 1 loop": {
+     "val_auc": 0.9703,
+     "val_acc": 0.8798
+    },
+    "all stages 1 loop": {
+     "val_auc": 0.9871,
+     "val_acc": 0.7863
+    }
+   }
+  },
+  "retinamnist": {
+   "n": 120,
+   "res": 128,
+   "configs": {
+    "trained (2, 3, 4, 4)": {
+     "val_auc": 0.8021,
+     "val_acc": 0.55
+    },
+    "stage1 -> 1 loop": {
+     "val_auc": 0.8084,
+     "val_acc": 0.5583
+    },
+    "stage2 -> 1 loop": {
+     "val_auc": 0.7798,
+     "val_acc": 0.525
+    },
+    "stage3 -> 1 loop": {
+     "val_auc": 0.8078,
+     "val_acc": 0.5667
+    },
+    "stage4 -> 1 loop": {
+     "val_auc": 0.82,
+     "val_acc": 0.5583
+    },
+    "all stages 1 loop": {
+     "val_auc": 0.7771,
+     "val_acc": 0.525
+    }
+   }
+  }
+ }
+}

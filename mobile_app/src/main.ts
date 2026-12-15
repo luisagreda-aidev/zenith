@@ -271,6 +271,8 @@ function renderModalityPills() {
     elModalityPills.appendChild(btn);
   }
   elBtnAllModalities.textContent = showAllModalities ? 'Solo 6 Offline' : '+ 6 más (12/12)';
+  elModalityPills.classList.toggle('expanded', showAllModalities);
+  elModalityPills.parentElement?.classList.toggle('expanded', showAllModalities);
   elModalitySelect.value = activeModalityId;
 }
 

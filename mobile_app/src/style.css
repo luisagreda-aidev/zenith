@@ -452,6 +452,10 @@ a {
   gap: 0.5rem;
 }
 
+.modality-row.expanded {
+  align-items: flex-start;
+}
+
 .modality-scroll {
   display: flex;
   gap: 0.48rem;
@@ -461,6 +465,34 @@ a {
   flex: 1 1 auto;
   min-inline-size: 0;
   scrollbar-width: none;
+}
+
+.modality-scroll.expanded {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(156px, 1fr));
+  gap: 0.45rem;
+  overflow-x: visible;
+  padding-block: 0.1rem;
+}
+
+@media (min-width: 1120px) {
+  .modality-scroll.expanded {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+.modality-scroll.expanded .mod-pill {
+  justify-content: space-between;
+  padding: 0.44rem 0.72rem;
+  font-size: 0.8rem;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.modality-scroll.expanded .mod-pill > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .modality-scroll::-webkit-scrollbar {

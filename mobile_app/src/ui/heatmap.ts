@@ -14,17 +14,17 @@ export interface OverlayOptions {
 function sampleColormap(t: number, map: ColormapId): [number, number, number] {
   const v = Math.max(0, Math.min(1, t));
   if (map === 'clinical') {
-    // Deep transparent teal -> electric cyan -> amber -> clinical crimson
-    if (v < 0.35) {
-      const u = v / 0.35;
-      return [Math.round(14 + 42 * u), Math.round(116 + 73 * u), Math.round(144 + 104 * u)];
+    // Botanical emerald -> luminous lime (#D4FF89) -> warm amber -> clinical coral
+    if (v < 0.36) {
+      const u = v / 0.36;
+      return [Math.round(25 + 62 * u), Math.round(105 + 95 * u), Math.round(90 + 42 * u)];
     }
     if (v < 0.72) {
-      const u = (v - 0.35) / 0.37;
-      return [Math.round(56 + 195 * u), Math.round(189 + 2 * u), Math.round(248 - 212 * u)];
+      const u = (v - 0.36) / 0.36;
+      return [Math.round(87 + 125 * u), Math.round(200 + 55 * u), Math.round(132 + 5 * u)];
     }
     const u = (v - 0.72) / 0.28;
-    return [Math.round(251 - 12 * u), Math.round(191 - 123 * u), Math.round(36 + 32 * u)];
+    return [Math.round(212 + 37 * u), Math.round(255 - 129 * u), Math.round(137 - 65 * u)];
   }
   if (map === 'viridis') {
     if (v < 0.5) {
@@ -139,16 +139,16 @@ export function renderDiagnosticCanvas(
       const w = roi.w * size;
       const h = roi.h * size;
       const isPrimary = index === 0;
-      const strokeColor = isPrimary ? '#2dd4bf' : '#38bdf8';
-      const bracket = Math.min(24, w * 0.28, h * 0.28);
+      const strokeColor = isPrimary ? '#d4ff89' : '#6ee7b7';
+      const bracket = Math.min(26, w * 0.28, h * 0.28);
 
       ctx.save();
-      // Subtle translucent bounding fill
-      ctx.fillStyle = isPrimary ? 'rgba(45, 212, 191, 0.08)' : 'rgba(56, 189, 248, 0.06)';
+      // Subtle translucent botanical glass bounding fill
+      ctx.fillStyle = isPrimary ? 'rgba(212, 255, 137, 0.10)' : 'rgba(110, 231, 183, 0.07)';
       ctx.fillRect(x, y, w, h);
 
       // Dashed perimeter hairline
-      ctx.strokeStyle = isPrimary ? 'rgba(45, 212, 191, 0.45)' : 'rgba(56, 189, 248, 0.35)';
+      ctx.strokeStyle = isPrimary ? 'rgba(212, 255, 137, 0.50)' : 'rgba(110, 231, 183, 0.38)';
       ctx.lineWidth = 1.5;
       ctx.setLineDash([5, 5]);
       ctx.strokeRect(x, y, w, h);
@@ -157,7 +157,7 @@ export function renderDiagnosticCanvas(
       // Solid high-contrast clinical corner brackets
       ctx.strokeStyle = strokeColor;
       ctx.lineWidth = isPrimary ? 3.5 : 2.5;
-      ctx.lineCap = 'square';
+      ctx.lineCap = 'round';
       ctx.beginPath();
       // Top-left
       ctx.moveTo(x, y + bracket);
@@ -180,7 +180,7 @@ export function renderDiagnosticCanvas(
       // Peak focus reticle crosshair
       const px = roi.peakX * size;
       const py = roi.peakY * size;
-      ctx.strokeStyle = isPrimary ? '#fbbf24' : '#38bdf8';
+      ctx.strokeStyle = isPrimary ? '#d4ff89' : '#6ee7b7';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(px, py, isPrimary ? 10 : 7, 0, Math.PI * 2);
@@ -194,26 +194,26 @@ export function renderDiagnosticCanvas(
       ctx.lineTo(px, py + 15);
       ctx.stroke();
 
-      // Floating ROI tag on primary region
+      // Floating frosted-emerald ROI pill on primary region
       if (isPrimary && options.detectedLabel) {
         const tagText = `ROI · ${options.detectedLabel} (${options.confidencePct})`;
-        ctx.font = '600 13px system-ui, -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.font = '600 13px Outfit, system-ui, -apple-system, BlinkMacSystemFont, sans-serif';
         const textW = ctx.measureText(tagText).width;
-        const padX = 10;
-        const pillH = 24;
+        const padX = 11;
+        const pillH = 26;
         const pillW = Math.min(size - 16, textW + padX * 2);
         const pillX = Math.max(8, Math.min(size - pillW - 8, x));
-        const pillY = Math.max(42, y >= 74 ? y - 30 : Math.min(size - pillH - 8, y + h + 8));
+        const pillY = Math.max(42, y >= 74 ? y - 32 : Math.min(size - pillH - 8, y + h + 8));
 
-        ctx.fillStyle = 'rgba(7, 11, 20, 0.88)';
+        ctx.fillStyle = 'rgba(13, 38, 33, 0.86)';
         ctx.beginPath();
-        ctx.roundRect(pillX, pillY, pillW, pillH, 6);
+        ctx.roundRect(pillX, pillY, pillW, pillH, 999);
         ctx.fill();
-        ctx.strokeStyle = strokeColor;
+        ctx.strokeStyle = 'rgba(212, 255, 137, 0.65)';
         ctx.lineWidth = 1.25;
         ctx.stroke();
 
-        ctx.fillStyle = '#e2f8f5';
+        ctx.fillStyle = '#f4ffe0';
         ctx.textBaseline = 'middle';
         ctx.fillText(tagText, pillX + padX, pillY + pillH / 2, pillW - padX * 2);
       }

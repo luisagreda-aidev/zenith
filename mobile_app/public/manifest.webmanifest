@@ -5,8 +5,8 @@
   "start_url": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#070b14",
-  "theme_color": "#0b1220",
+  "background_color": "#eef5f1",
+  "theme_color": "#19695a",
   "categories": ["medical", "education", "utilities"],
   "icons": [
     {

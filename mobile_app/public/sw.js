@@ -1,4 +1,5 @@
-const SHELL_CACHE = 'zenith-medfound-shell-v1';
+const SHELL_CACHE = 'zenith-medfound-shell-v2';
+const MODEL_CACHE_PREFIX = 'zenith-medfound-onnx-';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -10,27 +11,60 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((k) => k !== SHELL_CACHE && !k.startsWith(MODEL_CACHE_PREFIX))
+            .map((k) => caches.delete(k))
+        )
+      )
+      .then(() => self.clients.claim())
+  );
 });
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+
   // Let the inference worker manage Hugging Face & large ONNX caching directly
   if (url.hostname === 'huggingface.co' || url.pathname.endsWith('.onnx')) return;
   if (url.origin !== self.location.origin) return;
 
+  // Immutable static binaries/images: Cache-First for instant offline speed
+  const isImmutableAsset =
+    url.pathname.includes('/ort/') ||
+    url.pathname.includes('/samples/') && url.pathname.endsWith('.png');
+
+  if (isImmutableAsset) {
+    event.respondWith(
+      caches.match(req).then((cached) => {
+        if (cached) return cached;
+        return fetch(req).then((resp) => {
+          if (resp && resp.status === 200 && resp.type === 'basic') {
+            const clone = resp.clone();
+            caches.open(SHELL_CACHE).then((c) => c.put(req, clone)).catch(() => {});
+          }
+          return resp;
+        });
+      })
+    );
+    return;
+  }
+
+  // App shell (HTML, JS, CSS, SVG, JSON): Network-First with Offline Cache Fallback
   event.respondWith(
-    caches.match(req).then((cached) => {
-      if (cached) return cached;
-      return fetch(req).then((resp) => {
+    fetch(req)
+      .then((resp) => {
         if (resp && resp.status === 200 && resp.type === 'basic') {
           const clone = resp.clone();
           caches.open(SHELL_CACHE).then((c) => c.put(req, clone)).catch(() => {});
         }
         return resp;
-      });
-    })
+      })
+      .catch(() => caches.match(req).then((cached) => cached || Response.error()))
   );
 });

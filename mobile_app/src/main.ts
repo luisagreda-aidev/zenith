@@ -34,6 +34,7 @@ interface SampleManifest {
     string,
     {
       totalTestSetSize: number;
+      nativeResolution?: number;
       bundledOnnxModel: string;
       samples: SampleEntry[];
     }
@@ -48,7 +49,11 @@ interface BatchItemResult {
   latencyMs: number;
 }
 
+declare const __BUILD_HASH__: string;
+
 const APP_BASE_URL = new URL('./', window.location.href).href;
+const BUILD_TAG = typeof __BUILD_HASH__ === 'string' ? __BUILD_HASH__ : 'dev';
+const GAUGE_ARC_LEN = 151;
 
 // State
 let manifest: SampleManifest | null = null;
@@ -63,15 +68,14 @@ let lastSaliency: SaliencyResponse | null = null;
 let requestCounter = 0;
 let activeRequestId = 0;
 let batchRunning = false;
-let themeMode: 'auto' | 'dark' | 'light' = 'auto';
 
-// Overlay options
+// Overlay & ROI options (default Fast 3x3 -> ~0.8s!)
 let showHeatmap = true;
 let showBoxes = true;
 let heatmapOpacity = 0.62;
 let colormap: ColormapId = 'clinical';
+let saliencyGridSize: 3 | 5 = 3;
 
-// Pending promise resolvers for batch evaluation & cache inspection
 const pendingInferResolvers = new Map<
   number,
   { resolve: (res: InferenceResponse) => void; reject: (err: Error) => void }
@@ -105,6 +109,8 @@ const elProgressPct = document.getElementById('worker-progress-pct')!;
 const elProgressFill = document.getElementById('worker-progress-fill')!;
 const elChkHeatmap = document.getElementById('chk-heatmap') as HTMLInputElement;
 const elChkBoxes = document.getElementById('chk-boxes') as HTMLInputElement;
+const elBtnRoiFast = document.getElementById('btn-roi-fast') as HTMLButtonElement;
+const elBtnRoiPrecise = document.getElementById('btn-roi-precise') as HTMLButtonElement;
 const elRngOpacity = document.getElementById('rng-opacity') as HTMLInputElement;
 const elOpacityValue = document.getElementById('opacity-value')!;
 const elSelColormap = document.getElementById('sel-colormap') as HTMLSelectElement;
@@ -117,9 +123,11 @@ const elGalleryCaption = document.getElementById('gallery-caption')!;
 const elGtMatchBadge = document.getElementById('gt-match-badge')!;
 const elPredEs = document.getElementById('pred-class-es')!;
 const elPredEn = document.getElementById('pred-class-en')!;
+const elGaugeArc = document.getElementById('gauge-arc') as unknown as SVGPathElement;
 const elKpiConf = document.getElementById('kpi-confidence')!;
 const elKpiEntropy = document.getElementById('kpi-entropy')!;
 const elKpiRoiMs = document.getElementById('kpi-roi-ms')!;
+const elKpiSizeTag = document.getElementById('kpi-size-tag')!;
 const elProbModeTag = document.getElementById('prob-mode-tag')!;
 const elProbBars = document.getElementById('prob-bars')!;
 const elBatchAccPill = document.getElementById('batch-acc-pill')!;
@@ -132,15 +140,16 @@ const elDlgCache = document.getElementById('dlg-cache') as HTMLDialogElement;
 const elCacheSummary = document.getElementById('cache-hw-summary')!;
 const elCacheList = document.getElementById('cache-file-list')!;
 const elBtnClearCache = document.getElementById('btn-clear-cache') as HTMLButtonElement;
+const elColorSchemeMeta = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]')!;
 
 // Dedicated Module Web Worker for zero-jank on-device ONNX inference
-const worker = new Worker(new URL('./assets/inference.worker.js', window.location.href), {
-  type: 'module',
-});
+const worker = new Worker(
+  new URL(`./assets/inference.worker.js?v=${BUILD_TAG}`, window.location.href),
+  { type: 'module' }
+);
 worker.postMessage({ type: 'init', baseUrl: APP_BASE_URL });
 
 async function triggerHapticLight() {
-  // Respect browser user-activation policy so initial bootstrap never triggers vibrate warnings
   const activation = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } })
     .userActivation;
   if (activation && !activation.hasBeenActive) return;
@@ -148,8 +157,14 @@ async function triggerHapticLight() {
     const { Haptics, ImpactStyle } = await import('@capacitor/haptics');
     await Haptics.impact({ style: ImpactStyle.Light });
   } catch {
-    // Web browser fallback: ignore silently
+    // Web browser fallback
   }
+}
+
+function updateGauge(prob: number) {
+  const clamped = Math.max(0, Math.min(1, prob));
+  const offset = GAUGE_ARC_LEN * (1 - clamped);
+  elGaugeArc.style.strokeDashoffset = offset.toFixed(1);
 }
 
 function setProgress(visible: boolean, label = '', ratio = 0) {
@@ -174,7 +189,7 @@ function redrawCanvas() {
     elCanvas,
     currentImage,
     lastSaliency ? lastSaliency.grid : null,
-    lastSaliency ? lastSaliency.gridSize : 5,
+    lastSaliency ? lastSaliency.gridSize : saliencyGridSize,
     rois,
     {
       showHeatmap,
@@ -211,7 +226,7 @@ function renderModalityPills() {
 
     btn.addEventListener('click', () => {
       if (batchRunning) return;
-      void selectModality(mod.id);
+      void selectModality(mod.id, true);
     });
     elModalityPills.appendChild(btn);
   }
@@ -224,6 +239,7 @@ function renderProvenance() {
   elModelMetaPill.textContent = `${fam.paramsLabel} · ${fam.compressionLabel} vs MedViTV2-L · ${fam.otaSizeLabel}`;
   elModalityTitle.textContent = mod.name;
   elModalitySub.textContent = `${mod.organSystem} · ${mod.imagingType}`;
+  elKpiSizeTag.textContent = fam.paramsLabel.replace(' params', '');
 
   const items: [string, string][] = [
     ['Zenith v5 (297K) Test AUC', mod.paperAucV5],
@@ -261,7 +277,7 @@ function renderGallery() {
 
   elBtnRunBatch.disabled = false;
   elGalleryCount.textContent = `${modManifest.samples.length} de ${modManifest.totalTestSetSize.toLocaleString()} test`;
-  elGalleryCaption.textContent = `Muestras reales estratificadas del split oficial test de ${mod.name} (224×224). Toca cualquiera para diagnosticar y localizar ROI.`;
+  elGalleryCaption.textContent = `Muestras reales estratificadas del split oficial test de ${mod.name}. Toca cualquiera para diagnosticar y localizar ROI.`;
 
   for (const sample of modManifest.samples) {
     const card = document.createElement('button');
@@ -288,7 +304,7 @@ function renderGallery() {
     card.append(img, meta);
     card.addEventListener('click', () => {
       if (batchRunning) return;
-      void runSample(sample);
+      void runSample(sample, true);
     });
     elGallery.appendChild(card);
   }
@@ -302,6 +318,7 @@ function renderInferenceResults(res: InferenceResponse) {
   elPredEs.textContent = topEs;
   elPredEn.textContent = `${topEn} · ${mod.name}`;
   elKpiConf.textContent = `${(res.topProb * 100).toFixed(1)}%`;
+  updateGauge(res.topProb);
   elKpiEntropy.textContent = res.entropy.toFixed(3);
   elLatencyPill.textContent = `${res.latencyMs.toFixed(1)} ms`;
   elBackendBadge.textContent =
@@ -314,7 +331,6 @@ function renderInferenceResults(res: InferenceResponse) {
         : `HF → Cached ${(res.modelBytes / 1024 / 1024).toFixed(1)} MB`;
   elProbModeTag.textContent = mod.isMultilabel ? 'Sigmoid (14 etiquetas)' : 'Softmax';
 
-  // Official Test Ground-Truth match indicator
   if (activeSample) {
     elGtMatchBadge.hidden = false;
     const isHit = res.topClass === activeSample.trueClass;
@@ -327,7 +343,6 @@ function renderInferenceResults(res: InferenceResponse) {
     elGtMatchBadge.hidden = true;
   }
 
-  // Render sorted probability bars (top 8 for 14-class ChestMNIST, all for others)
   const indexed = res.probs.map((prob, idx) => ({ prob, idx }));
   indexed.sort((a, b) => b.prob - a.prob);
   const displayed = indexed.slice(0, Math.min(indexed.length, 8));
@@ -405,6 +420,7 @@ function dispatchInference(
         rgba: rgba.buffer,
         isMultilabel: mod.isMultilabel,
         computeSaliency,
+        saliencyGridSize,
       },
       [rgba.buffer]
     );
@@ -423,7 +439,6 @@ async function runSample(sample: SampleEntry, userTriggered = true) {
   elGtMatchBadge.hidden = true;
   elKpiRoiMs.textContent = 'Calculando…';
 
-  // Highlight active thumbnail
   elGallery.querySelectorAll('.sample-card').forEach((el) => {
     el.classList.toggle('active', (el as HTMLElement).dataset.sampleId === sample.id);
   });
@@ -442,12 +457,16 @@ async function runSample(sample: SampleEntry, userTriggered = true) {
 }
 
 async function runUploadedFile(file: File) {
+  const mod = getModality(activeModalityId);
   const objectUrl = URL.createObjectURL(file);
   activeSample = null;
   currentImageTag = file.name.slice(0, 22);
   elHudSampleTag.textContent = `Local · ${currentImageTag}`;
   lastInference = null;
   lastSaliency = null;
+  elPredEs.textContent = 'Analizando imagen…';
+  elPredEn.textContent = `${mod.name} · 100% en tu dispositivo`;
+  elGtMatchBadge.hidden = true;
   elKpiRoiMs.textContent = 'Calculando…';
   elGallery.querySelectorAll('.sample-card').forEach((el) => el.classList.remove('active'));
 
@@ -530,7 +549,7 @@ async function runBatchTestSuite() {
 
       row.append(dot, info, confEl, msEl);
       row.addEventListener('click', () => {
-        if (!batchRunning) void runSample(sample);
+        if (!batchRunning) void runSample(sample, true);
       });
       elBatchRows.appendChild(row);
     }
@@ -539,9 +558,8 @@ async function runBatchTestSuite() {
     const meanMs = latencySum / results.length;
     const fps = 1000 / Math.max(meanMs, 1e-3);
     elBatchAccPill.textContent = `${hits}/${results.length} (${acc.toFixed(0)}%)`;
-    elBatchSummary.innerHTML = `<strong>Resultado local (${MODEL_FAMILIES[activeFamilyId].shortName}):</strong> ${hits}/${results.length} aciertos (<strong>${acc.toFixed(1)}%</strong>) · Media <strong>${meanMs.toFixed(1)} ms/img</strong> (<strong>${fps.toFixed(1)} FPS</strong> en este dispositivo). Toca cualquier fila para ver su mapa ROI.`;
+    elBatchSummary.innerHTML = `<strong>Resultado local (${MODEL_FAMILIES[activeFamilyId].shortName}):</strong> ${hits}/${results.length} aciertos (<strong>${acc.toFixed(1)}%</strong>) · Media <strong>${meanMs.toFixed(1)} ms/img</strong> (<strong>${fps.toFixed(1)} FPS</strong>). Toca cualquier fila para inspeccionar su ROI.`;
 
-    // Compute saliency on the last sample so the viewer stays richly annotated
     if (results.length > 0 && currentImage) {
       await dispatchInference(currentImage, true);
     }
@@ -569,6 +587,10 @@ async function selectModality(id: string, userTriggered = true) {
     activeSample = null;
     lastInference = null;
     lastSaliency = null;
+    updateGauge(0);
+    elKpiConf.textContent = '--%';
+    elKpiEntropy.textContent = '--';
+    elKpiRoiMs.textContent = '--';
     elPredEs.textContent = 'Esperando imagen';
     elPredEn.textContent = `Sube o captura una imagen para ${getModality(id).name}`;
     elGtMatchBadge.hidden = true;
@@ -592,7 +614,11 @@ worker.addEventListener('message', (event: MessageEvent) => {
     } else if (data.phase === 'inferring') {
       setProgress(true, 'Ejecutando inferencia neuronal 224×224…', 0.65);
     } else if (data.phase === 'saliency') {
-      setProgress(true, 'Calculando mapa de atención y ROI (oclusión 5×5)…', data.progress ?? 0.3);
+      setProgress(
+        true,
+        `Calculando mapa ROI (${saliencyGridSize}×${saliencyGridSize})…`,
+        data.progress ?? 0.3
+      );
     }
     return;
   }
@@ -697,7 +723,45 @@ function renderCacheStats(stats: {
   }
 }
 
-// Dialog light-dismiss fallback for browsers without native `closedby="any"` (per Modern Web Guidance)
+// Two-state color-scheme toggle synchronized with <meta name="color-scheme"> (Modern Web Guidance)
+function toggleColorScheme() {
+  const osDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const osScheme = osDark ? 'dark' : 'light';
+  const stored = elColorSchemeMeta.content === 'dark' || elColorSchemeMeta.content === 'light'
+    ? elColorSchemeMeta.content
+    : null;
+  const currentRendered = stored ?? osScheme;
+  const target = currentRendered === 'dark' ? 'light' : 'dark';
+
+  if (target === osScheme) {
+    elColorSchemeMeta.content = 'light dark';
+    try {
+      localStorage.removeItem('color-scheme');
+    } catch {
+      // Ignore storage errors
+    }
+  } else {
+    elColorSchemeMeta.content = target;
+    try {
+      localStorage.setItem('color-scheme', target);
+    } catch {
+      // Ignore storage errors
+    }
+  }
+}
+
+function setRoiPrecision(grid: 3 | 5) {
+  if (saliencyGridSize === grid) return;
+  saliencyGridSize = grid;
+  elBtnRoiFast.classList.toggle('active', grid === 3);
+  elBtnRoiPrecise.classList.toggle('active', grid === 5);
+  if (currentImage && !batchRunning) {
+    lastSaliency = null;
+    elKpiRoiMs.textContent = 'Calculando…';
+    void dispatchInference(currentImage, true);
+  }
+}
+
 function installDialogClosedByFallback() {
   for (const dialog of document.querySelectorAll<HTMLDialogElement>('dialog')) {
     dialog.addEventListener('close', () => {
@@ -731,7 +795,7 @@ function wireEvents() {
     activeFamilyId = elFamilySelect.value as ModelFamilyId;
     renderProvenance();
     if (activeSample) {
-      void runSample(activeSample);
+      void runSample(activeSample, true);
     } else if (currentImage) {
       lastSaliency = null;
       elKpiRoiMs.textContent = 'Calculando…';
@@ -748,6 +812,9 @@ function wireEvents() {
     showBoxes = elChkBoxes.checked;
     redrawCanvas();
   });
+
+  elBtnRoiFast.addEventListener('click', () => setRoiPrecision(3));
+  elBtnRoiPrecise.addEventListener('click', () => setRoiPrecision(5));
 
   elRngOpacity.addEventListener('input', () => {
     const val = Number(elRngOpacity.value);
@@ -791,16 +858,17 @@ function wireEvents() {
   });
 
   document.getElementById('btn-theme')!.addEventListener('click', () => {
-    const order: ('auto' | 'dark' | 'light')[] = ['auto', 'dark', 'light'];
-    themeMode = order[(order.indexOf(themeMode) + 1) % order.length];
-    if (themeMode === 'auto') {
-      document.documentElement.removeAttribute('data-theme');
-    } else {
-      document.documentElement.setAttribute('data-theme', themeMode);
+    toggleColorScheme();
+  });
+
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'color-scheme') {
+      elColorSchemeMeta.content =
+        e.newValue === 'light' || e.newValue === 'dark' ? e.newValue : 'light dark';
     }
   });
 
-  // Mobile bottom navigation tabs
+  // Mobile floating dock tabs
   document.querySelectorAll<HTMLButtonElement>('.nav-item').forEach((btn) => {
     btn.addEventListener('click', () => {
       const tab = btn.dataset.nav ?? 'diagnose';

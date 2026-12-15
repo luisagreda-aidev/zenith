@@ -46,6 +46,7 @@ type WorkerRequest =
       rgba: ArrayBuffer;
       isMultilabel: boolean;
       computeSaliency: boolean;
+      saliencyGridSize?: 3 | 5;
     }
   | { type: 'cache-stats'; requestId: number }
   | { type: 'clear-cache'; requestId: number };
@@ -211,6 +212,7 @@ async function createSession(
       const session = await ort.InferenceSession.create(bytes, {
         executionProviders: ['webgpu'],
         graphOptimizationLevel: 'basic',
+        logSeverityLevel: 3,
       });
       return { session, backend: 'webgpu' };
     } catch {
@@ -222,6 +224,7 @@ async function createSession(
   const session = await ort.InferenceSession.create(bytes, {
     executionProviders: ['wasm'],
     graphOptimizationLevel: 'all',
+    logSeverityLevel: 3,
   });
   return { session, backend: 'wasm' };
 }
@@ -247,9 +250,9 @@ async function ensureSession(
   const { bytes, source } = await loadModelBytes(localUrl, remoteUrl);
   postStatus('initializing', 0.85);
 
-  // Looped algebraic Zenith graphs run with sub-second cold start and ~135ms inference on WASM SIMD;
-  // pure ConvNeXt graphs use WebGPU when available (with automatic WASM fallback).
-  const preferWebGpu = modelKey.startsWith('convnext_');
+  // Sub-megabyte edge models (251K-1.23M) run at 70-110 ms/img (~10-14 FPS) on multi-threaded
+  // WASM SIMD with instant cold start and zero WebGPU Dawn shader/buffer lifecycle faults.
+  const preferWebGpu = false;
   const { session, backend } = await createSession(bytes, preferWebGpu);
   activeSession = session;
   activeModelKey = modelKey;
@@ -457,7 +460,7 @@ function extractRoiBoxes(grid: number[], gridSize: number): RoiBox[] {
 }
 
 /**
- * Genuine on-device 5x5 overlapping occlusion sensitivity saliency map.
+ * Genuine on-device overlapping occlusion sensitivity saliency map (3x3 fast or 5x5 precise).
  * Measures exact drop in predicted target-class probability when each clinical region
  * is masked with neutral scan background intensity.
  */
@@ -466,19 +469,19 @@ async function computeOcclusionSaliency(
   targetClass: number,
   baseProb: number,
   numClasses: number,
-  isMultilabel: boolean
+  isMultilabel: boolean,
+  gridSize: 3 | 5 = 3
 ): Promise<{ gridSize: number; grid: number[]; rois: RoiBox[]; saliencyMs: number }> {
   const t0 = performance.now();
-  const gridSize = 5;
   const totalPatches = gridSize * gridSize;
   const hw = IMG_SIZE * IMG_SIZE;
   const stride = IMG_SIZE / gridSize;
-  const patchRadius = Math.round(stride * 0.72);
+  const patchRadius = Math.round(stride * (gridSize === 3 ? 0.62 : 0.72));
   const [fillR, fillG, fillB] = estimateBorderFill(baseChw);
   const rawDrops = new Float32Array(totalPatches);
 
-  // Run in mini-batches of 5 to keep mobile RAM low and stream progress smoothly
-  const batchSize = 5;
+  // Run in compact mini-batches so mobile RAM stays tiny and progress streams smoothly
+  const batchSize = gridSize === 3 ? 3 : 5;
   const batchBuf = new Float32Array(batchSize * 3 * hw);
 
   for (let start = 0; start < totalPatches; start += batchSize) {
@@ -570,12 +573,14 @@ async function handleInfer(req: Extract<WorkerRequest, { type: 'infer' }>) {
 
     if (req.computeSaliency) {
       postStatus('saliency', 0.05);
+      const gSize: 3 | 5 = req.saliencyGridSize === 5 ? 5 : 3;
       const sal = await computeOcclusionSaliency(
         chw,
         topClass,
         topProb,
         probs.length,
-        req.isMultilabel
+        req.isMultilabel,
+        gSize
       );
       const salResp: SaliencyResponse = {
         type: 'saliency',

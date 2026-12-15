@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import * as esbuild from 'esbuild-wasm';
 import {
   cpSync,
@@ -41,19 +42,7 @@ async function build() {
     }
   }
 
-  // 3. Bundle main UI (TypeScript + CSS) with pure-WASM esbuild
-  await esbuild.build({
-    entryPoints: [resolve(ROOT, 'src/main.ts')],
-    bundle: true,
-    format: 'esm',
-    target: 'es2022',
-    minify: true,
-    sourcemap: false,
-    outfile: resolve(DIST, 'assets/main.js'),
-    loader: { '.css': 'css' },
-  });
-
-  // 4. Bundle dedicated ONNX inference Web Worker (with onnxruntime-web bundled)
+  // 3. Bundle dedicated ONNX inference Web Worker first so its hash can be embedded
   await esbuild.build({
     entryPoints: [resolve(ROOT, 'src/workers/inference.worker.ts')],
     bundle: true,
@@ -64,15 +53,43 @@ async function build() {
     outfile: resolve(DIST, 'assets/inference.worker.js'),
   });
 
-  // 5. Rewrite index.html to load bundled assets cleanly (works with relative paths & Capacitor)
+  const workerHash = createHash('sha256')
+    .update(readFileSync(resolve(DIST, 'assets/inference.worker.js')))
+    .digest('hex')
+    .slice(0, 8);
+
+  // 4. Bundle main UI (TypeScript + CSS) with pure-WASM esbuild
+  await esbuild.build({
+    entryPoints: [resolve(ROOT, 'src/main.ts')],
+    bundle: true,
+    format: 'esm',
+    target: 'es2022',
+    minify: true,
+    sourcemap: false,
+    outfile: resolve(DIST, 'assets/main.js'),
+    loader: { '.css': 'css' },
+    define: {
+      __BUILD_HASH__: JSON.stringify(workerHash),
+    },
+  });
+
+  const buildHash = createHash('sha256')
+    .update(readFileSync(resolve(DIST, 'assets/main.js')))
+    .update(readFileSync(resolve(DIST, 'assets/main.css')))
+    .update(workerHash)
+    .digest('hex')
+    .slice(0, 8);
+
+  // 5. Rewrite index.html to load cache-busted bundled assets cleanly (works with relative paths & Capacitor)
   let html = readFileSync(resolve(ROOT, 'index.html'), 'utf-8');
+  html = html.replaceAll('./icons/zenith-icon.svg', `./icons/zenith-icon.svg?v=${buildHash}`);
   html = html.replace(
     '</head>',
-    '    <link rel="stylesheet" href="./assets/main.css" />\n  </head>'
+    `    <link rel="stylesheet" href="./assets/main.css?v=${buildHash}" />\n  </head>`
   );
   html = html.replace(
     '<script type="module" src="/src/main.ts"></script>',
-    '<script type="module" src="./assets/main.js"></script>'
+    `<script type="module" src="./assets/main.js?v=${buildHash}"></script>`
   );
   writeFileSync(resolve(DIST, 'index.html'), html, 'utf-8');
 

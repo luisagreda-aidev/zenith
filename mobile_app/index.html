@@ -4,8 +4,16 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#070b14" media="(prefers-color-scheme: dark)" />
-    <meta name="theme-color" content="#f5f7fb" media="(prefers-color-scheme: light)" />
+    <script>
+      try {
+        var savedScheme = localStorage.getItem('color-scheme');
+        if (savedScheme === 'light' || savedScheme === 'dark') {
+          document.querySelector('meta[name="color-scheme"]').content = savedScheme;
+        }
+      } catch (e) {}
+    </script>
+    <meta name="theme-color" content="#eff6f2" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0a1614" media="(prefers-color-scheme: dark)" />
     <meta
       name="description"
       content="Zenith-MedFound Edge Clinical Studio: inferencia médica local 100% en el dispositivo (ONNX WebGPU/WASM), mapa de atención ROI y validación en vivo sobre muestras oficiales MedMNIST+."
@@ -13,20 +21,33 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>Zenith-MedFound · Diagnóstico Edge Local</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
     <link rel="icon" type="image/svg+xml" href="./icons/zenith-icon.svg" />
     <link rel="manifest" href="./manifest.webmanifest" />
   </head>
   <body>
+    <!-- Soft botanical ambient glow layer behind frosted glass cards -->
+    <div class="ambient-bg" aria-hidden="true">
+      <div class="orb orb-1"></div>
+      <div class="orb orb-2"></div>
+      <div class="orb orb-3"></div>
+    </div>
+
     <div class="app-shell">
-      <!-- Top Clinical Navigation Bar -->
+      <!-- Top Frosted Glass Clinical Bar -->
       <header class="topbar">
         <div class="brand">
           <img
             src="./icons/zenith-icon.svg"
             alt="Zenith-MedFound"
             class="brand-logo"
-            width="34"
-            height="34"
+            width="38"
+            height="38"
           />
           <div class="brand-copy">
             <span class="brand-title">Zenith-MedFound</span>
@@ -60,12 +81,15 @@
             type="button"
             id="btn-theme"
             class="icon-btn"
-            aria-label="Cambiar tema claro/oscuro"
-            title="Cambiar tema"
+            aria-label="Alternar tema claro u oscuro"
+            title="Alternar tema claro u oscuro"
           >
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <circle cx="12" cy="12" r="4"></circle>
               <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+            <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
             </svg>
           </button>
           <button
@@ -93,7 +117,7 @@
         </div>
         <div class="model-bar">
           <label class="model-select-wrap" for="model-family-select">
-            <span class="micro-label">Arquitectura ONNX</span>
+            <span class="micro-label">Modelo ONNX</span>
             <select id="model-family-select" class="select-clean">
               <option value="zenith_v5_297k">Zenith v5 (297K · 548× compresión · Offline)</option>
               <option value="zenith_v55_1m2_dr">Zenith v5.5 (1.23M + DomainRand · SOTA · HF Cache)</option>
@@ -104,10 +128,10 @@
         </div>
       </section>
 
-      <!-- Main PACS Workstation Grid -->
-      <main class="workspace" id="workspace-root">
-        <!-- Left Panel: Diagnostic Viewer + Controls + Test Gallery -->
-        <section class="panel viewer-panel" data-tab-panel="diagnose">
+      <!-- Main Botanical Glass Workspace Grid -->
+      <main class="workspace" id="workspace-root" data-mobile-tab="diagnose">
+        <!-- Left Panel: Diagnostic Glass Viewer + Controls + Test Gallery -->
+        <section class="panel viewer-panel glass-card">
           <div class="viewer-header">
             <div>
               <h1 id="active-modality-title" class="panel-heading">BloodMNIST</h1>
@@ -143,39 +167,53 @@
             </div>
           </div>
 
-          <!-- Saliency & ROI Controls -->
+          <!-- Frosted Glass Saliency & ROI Controls -->
           <div class="overlay-controls">
-            <div class="toggle-group">
-              <label class="toggle-chip">
-                <input type="checkbox" id="chk-heatmap" checked />
-                <span>Mapa de calor</span>
-              </label>
-              <label class="toggle-chip">
-                <input type="checkbox" id="chk-boxes" checked />
-                <span>Recuadro ROI</span>
-              </label>
+            <div class="control-row-top">
+              <div class="toggle-group">
+                <label class="toggle-chip">
+                  <input type="checkbox" id="chk-heatmap" checked />
+                  <span>Mapa de calor</span>
+                </label>
+                <label class="toggle-chip">
+                  <input type="checkbox" id="chk-boxes" checked />
+                  <span>Recuadro ROI</span>
+                </label>
+              </div>
+
+              <!-- Segmented Glass Mode Switch: Fast 3x3 vs Precise 5x5 -->
+              <div class="roi-mode-switch" role="group" aria-label="Resolución del mapa ROI">
+                <button type="button" id="btn-roi-fast" class="seg-btn active" data-grid="3">
+                  Rápido 3×3
+                </button>
+                <button type="button" id="btn-roi-precise" class="seg-btn" data-grid="5">
+                  Preciso 5×5
+                </button>
+              </div>
             </div>
 
-            <div class="slider-group">
-              <label class="range-label" for="rng-opacity">
-                <span>Opacidad</span>
-                <span id="opacity-value">62%</span>
-              </label>
-              <input type="range" id="rng-opacity" min="0" max="85" value="62" />
-            </div>
+            <div class="control-row-bottom">
+              <div class="slider-group">
+                <label class="range-label" for="rng-opacity">
+                  <span>Opacidad del mapa</span>
+                  <span id="opacity-value">62%</span>
+                </label>
+                <input type="range" id="rng-opacity" min="0" max="85" value="62" />
+              </div>
 
-            <div class="colormap-group">
-              <select id="sel-colormap" class="select-compact" aria-label="Paleta del mapa de calor">
-                <option value="clinical">Paleta Clínica</option>
-                <option value="inferno">Paleta Inferno</option>
-                <option value="viridis">Paleta Viridis</option>
-              </select>
+              <div class="colormap-group">
+                <select id="sel-colormap" class="select-compact" aria-label="Paleta del mapa de calor">
+                  <option value="clinical">Paleta Botánica</option>
+                  <option value="inferno">Paleta Inferno</option>
+                  <option value="viridis">Paleta Viridis</option>
+                </select>
+              </div>
             </div>
           </div>
 
           <!-- Action Buttons: Camera, Upload, Batch Benchmark -->
           <div class="action-bar">
-            <label class="btn btn-secondary">
+            <label class="btn btn-glass">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
                 <circle cx="12" cy="13" r="4"></circle>
@@ -184,7 +222,7 @@
               <input type="file" id="input-camera" accept="image/*" capture="environment" hidden />
             </label>
 
-            <label class="btn btn-secondary">
+            <label class="btn btn-glass">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
                 <polyline points="17 8 12 3 7 8"></polyline>
@@ -203,10 +241,10 @@
           </div>
 
           <!-- Official MedMNIST+ Held-Out Test Gallery -->
-          <div class="gallery-block" data-tab-panel="test">
+          <div class="gallery-block">
             <div class="block-head">
               <div>
-                <h2 class="section-title">Muestras Oficiales Held-Out Test (224×224)</h2>
+                <h2 class="section-title">Muestras Oficiales Held-Out Test</h2>
                 <p id="gallery-caption" class="section-sub">
                   Imágenes reales del split oficial de test sin fuga. Toca una muestra para inferencia + localización ROI local.
                 </p>
@@ -217,35 +255,78 @@
           </div>
         </section>
 
-        <!-- Right Panel: Clinical Inference Telemetry, Probabilities & Batch Results -->
-        <aside class="panel results-panel" data-tab-panel="diagnose">
-          <!-- Diagnosis Banner -->
-          <div class="diagnosis-card">
-            <div class="diagnosis-top">
-              <span class="micro-label">Hallazgo Detectado (Top-1 Local)</span>
+        <!-- Right Panel: Emerald Hero Card, Bento Metrics, Probabilities & Batch Audit -->
+        <aside class="panel results-panel">
+          <!-- Signature Botanical Emerald-Sage Hero Card with Semicircular Confidence Gauge -->
+          <div class="hero-diagnosis-card">
+            <div class="hero-glow" aria-hidden="true"></div>
+            <div class="hero-head">
+              <span class="hero-eyebrow">Hallazgo Detectado · Local</span>
               <span id="gt-match-badge" class="match-badge" hidden>—</span>
             </div>
-            <div id="pred-class-es" class="pred-primary">Cargando muestra…</div>
-            <div id="pred-class-en" class="pred-secondary">—</div>
 
-            <div class="kpi-row">
-              <div class="kpi-box">
-                <span class="kpi-label">Confianza</span>
-                <strong id="kpi-confidence" class="kpi-value">--%</strong>
+            <div class="hero-main">
+              <div class="hero-copy">
+                <div id="pred-class-es" class="pred-primary">Cargando muestra…</div>
+                <div id="pred-class-en" class="pred-secondary">—</div>
               </div>
-              <div class="kpi-box">
-                <span class="kpi-label">Incertidumbre (H)</span>
-                <strong id="kpi-entropy" class="kpi-value">--</strong>
+
+              <!-- Precision Semicircular Confidence Arc Gauge -->
+              <div class="gauge-wrap" aria-label="Medidor de confianza clínica">
+                <svg class="gauge-svg" viewBox="0 0 140 86" width="132" height="80" aria-hidden="true">
+                  <path
+                    class="gauge-ticks"
+                    d="M 16 74 A 54 54 0 0 1 124 74"
+                    fill="none"
+                    stroke="rgba(255,255,255,0.22)"
+                    stroke-width="11"
+                    stroke-dasharray="2 6"
+                  />
+                  <path
+                    class="gauge-track"
+                    d="M 22 74 A 48 48 0 0 1 118 74"
+                    fill="none"
+                    stroke="rgba(255,255,255,0.18)"
+                    stroke-width="8"
+                    stroke-linecap="round"
+                  />
+                  <path
+                    id="gauge-arc"
+                    class="gauge-fill"
+                    d="M 22 74 A 48 48 0 0 1 118 74"
+                    fill="none"
+                    stroke="#d4ff89"
+                    stroke-width="8"
+                    stroke-linecap="round"
+                    stroke-dasharray="151"
+                    stroke-dashoffset="151"
+                  />
+                </svg>
+                <div class="gauge-center">
+                  <strong id="kpi-confidence" class="gauge-value">--%</strong>
+                  <span class="gauge-label">Confianza</span>
+                </div>
               </div>
-              <div class="kpi-box">
-                <span class="kpi-label">Localización ROI</span>
-                <strong id="kpi-roi-ms" class="kpi-value">--</strong>
+            </div>
+
+            <div class="hero-kpi-strip">
+              <div class="hero-kpi">
+                <span class="hero-kpi-label">Incertidumbre (H)</span>
+                <strong id="kpi-entropy" class="hero-kpi-val">--</strong>
+              </div>
+              <div class="hero-kpi">
+                <span class="hero-kpi-label">Localización ROI</span>
+                <strong id="kpi-roi-ms" class="hero-kpi-val">--</strong>
+              </div>
+              <div class="hero-kpi">
+                <span class="hero-kpi-label">Red Local</span>
+                <strong id="kpi-size-tag" class="hero-kpi-val">297K</strong>
               </div>
             </div>
           </div>
 
-          <!-- Probability Distribution -->
-          <div class="card">
+          <!-- Probability Distribution Glass Card -->
+          <div class="glass-card prob-card">
             <div class="block-head">
               <h2 class="section-title">Distribución de Probabilidades</h2>
               <span id="prob-mode-tag" class="micro-badge">Softmax</span>
@@ -254,10 +335,10 @@
           </div>
 
           <!-- Live Batch Test Benchmark Card -->
-          <div id="batch-card" class="card batch-card" data-tab-panel="test">
+          <div id="batch-card" class="glass-card batch-card">
             <div class="block-head">
               <div>
-                <h2 class="section-title">Auditoría en Vivo sobre Test Oficial</h2>
+                <h2 class="section-title">Auditoría en Vivo · Test Oficial</h2>
                 <p class="section-sub">Inferencia real en este dispositivo (sin servidor)</p>
               </div>
               <span id="batch-acc-pill" class="metric-chip">Listo</span>
@@ -268,8 +349,8 @@
             <div id="batch-rows" class="batch-rows"></div>
           </div>
 
-          <!-- Scientific Provenance & Lean 4 Card -->
-          <div class="card provenance-card" data-tab-panel="models">
+          <!-- Scientific Provenance & Lean 4 Glass Card -->
+          <div class="glass-card provenance-card">
             <div class="block-head">
               <h2 class="section-title">Benchmarks Publicados &amp; Certificación</h2>
               <span class="pill-lean">Lean 4 · 66 Teoremas</span>
@@ -289,24 +370,24 @@
         </aside>
       </main>
 
-      <!-- Mobile Bottom Navigation Bar (shown on narrow screens / Capacitor mobile) -->
+      <!-- Floating Pill Mobile Dock (inspired by dark forest capsule navigation) -->
       <nav class="mobile-nav" aria-label="Navegación móvil">
         <button type="button" class="nav-item active" data-nav="diagnose">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="4"></rect>
             <circle cx="12" cy="12" r="4"></circle>
           </svg>
           <span>Diagnóstico</span>
         </button>
         <button type="button" class="nav-item" data-nav="test">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path d="M9 11l3 3L22 4"></path>
             <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
           </svg>
           <span>Test Oficial</span>
         </button>
         <button type="button" class="nav-item" data-nav="models">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
             <polyline points="2 17 12 22 22 17"></polyline>
             <polyline points="2 12 12 17 22 12"></polyline>
@@ -334,7 +415,7 @@
           </p>
           <ul class="dialog-list">
             <li><strong>Certificación Lean 4.36.0:</strong> 66 teoremas verificados (<code>0 sorry</code>, <code>0</code> axiomas personalizados): estabilidad Lyapunov, contracción geométrica de Banach, simetría <code>D4</code>, rotores Clifford <code>Cl(2,0)</code> y morfología Tropical 1-Lipschitz.</li>
-            <li><strong>Localización ROI real (sin trucos):</strong> El mapa de calor y los recuadros se calculan en vivo mediante perturbación por oclusión <code>5×5</code> sobre la red ONNX local, midiendo la caída exacta de probabilidad al ocultar cada región anatómica.</li>
+            <li><strong>Localización ROI real (sin trucos):</strong> El mapa de calor y los recuadros se calculan en vivo mediante perturbación por oclusión (<code>3×3</code> rápido o <code>5×5</code> preciso) sobre la red ONNX local, midiendo la caída exacta de probabilidad al ocultar cada región anatómica.</li>
             <li><strong>Descargo clínico obligatorio:</strong> Software abierto de investigación (Licencia MIT · Autor: Luis Eduardo Agreda Gonzalez, 1Quant Labs). No aprobado como dispositivo médico clínico.</li>
           </ul>
         </div>
@@ -360,7 +441,7 @@
         <div class="dialog-foot">
           <button type="button" id="btn-clear-cache" class="btn btn-danger">Limpiar caché offline</button>
           <form method="dialog">
-            <button type="submit" value="close" class="btn btn-secondary">Cerrar</button>
+            <button type="submit" value="close" class="btn btn-glass">Cerrar</button>
           </form>
         </div>
       </div>

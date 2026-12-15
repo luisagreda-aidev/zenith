@@ -257,21 +257,27 @@ a {
   gap: 0.85rem;
 }
 
-/* Topbar */
+/* Floating Liquid-Glass Rounded Topbar */
 .topbar {
   position: sticky;
-  inset-block-start: 0;
-  z-index: 20;
+  inset-block-start: calc(12px + env(safe-area-inset-top, 0px));
+  z-index: 25;
   display: flex;
   flex-wrap: wrap;
   align-items: safe center;
   justify-content: space-between;
-  gap: 0.6rem 0.85rem;
-  padding: 0.72rem 1rem;
-  background: color-mix(in srgb, var(--bg) 74%, transparent);
-  backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
-  border-block-end: 1px solid var(--border);
+  gap: 0.55rem 0.85rem;
+  margin: calc(12px + env(safe-area-inset-top, 0px)) 1rem 0.15rem;
+  padding: 0.58rem 0.72rem 0.58rem 0.82rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--glass-strong) 82%, transparent);
+  backdrop-filter: blur(26px) saturate(185%);
+  -webkit-backdrop-filter: blur(26px) saturate(185%);
+  border: 1px solid color-mix(in srgb, var(--accent) 16%, var(--border));
+  box-shadow:
+    0 16px 36px -14px rgba(10, 38, 32, 0.22),
+    0 3px 10px -3px rgba(10, 38, 32, 0.08),
+    inset 0 1px 0 var(--specular);
 }
 
 .brand {
@@ -295,13 +301,13 @@ a {
 
 .brand-title {
   font-family: var(--font-display);
-  font-size: 1.08rem;
+  font-size: 1.06rem;
   font-weight: 700;
   letter-spacing: -0.025em;
 }
 
 .brand-sub {
-  font-size: 0.72rem;
+  font-size: 0.71rem;
   color: var(--text-muted);
   font-weight: 500;
 }
@@ -316,35 +322,43 @@ a {
 .topbar-actions {
   display: flex;
   align-items: center;
-  gap: 0.42rem;
+  gap: 0.4rem;
 }
 
 @media (max-width: 720px) {
   .topbar {
-    padding: 0.62rem 0.85rem;
-    gap: 0.48rem 0.5rem;
+    inset-block-start: calc(10px + env(safe-area-inset-top, 0px));
+    margin: calc(10px + env(safe-area-inset-top, 0px)) 0.85rem 0.1rem;
+    padding: 0.62rem 0.74rem;
+    border-radius: 22px;
+    gap: 0.48rem 0.4rem;
   }
   .brand {
-    gap: 0.55rem;
+    gap: 0.46rem;
   }
   .brand-logo {
-    inline-size: 34px;
-    block-size: 34px;
+    inline-size: 32px;
+    block-size: 32px;
+    border-radius: 10px;
   }
   .brand-title {
-    font-size: 0.98rem;
+    font-size: 0.92rem;
   }
   .brand-sub {
-    font-size: 0.68rem;
+    font-size: 0.61rem;
   }
   .topbar-actions {
     order: 2;
     margin-inline-start: auto;
-    gap: 0.32rem;
+    gap: 0.22rem;
   }
   .topbar-actions .icon-btn {
-    inline-size: 34px;
-    block-size: 34px;
+    inline-size: 31px;
+    block-size: 31px;
+  }
+  .topbar-actions .icon-btn svg {
+    inline-size: 16px;
+    block-size: 16px;
   }
   .topbar-badges {
     order: 3;

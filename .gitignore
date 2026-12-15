@@ -54,6 +54,7 @@ mobile_app/dist/
 mobile_app/public/models/
 mobile_app/public/ort/
 mobile_app/public/downloads/
+mobile_app/release/
 mobile_app/android/
 mobile_app/ios/
 *.apk

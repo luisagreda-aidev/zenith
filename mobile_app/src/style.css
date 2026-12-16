@@ -307,9 +307,57 @@ a {
 }
 
 .brand-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.36rem;
   font-size: 0.71rem;
   color: var(--text-muted);
   font-weight: 500;
+}
+
+.brand-live-dot {
+  display: none;
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.24);
+  flex-shrink: 0;
+}
+
+.mobile-menu-trigger {
+  display: none;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(212, 255, 137, 0.36);
+  background: linear-gradient(135deg, #155c4f 0%, #1d7a66 100%);
+  color: #f4ffe0;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow:
+    0 8px 18px -6px rgba(17, 74, 62, 0.52),
+    inset 0 1px 0 rgba(212, 255, 137, 0.35);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease;
+}
+
+.mobile-menu-trigger svg {
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mobile-menu-trigger:active {
+  transform: scale(0.93);
+}
+
+.mobile-menu-trigger[aria-expanded='true'] svg {
+  transform: rotate(45deg);
+}
+
+.mobile-menu-trigger:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 
 .topbar-badges {
@@ -325,16 +373,22 @@ a {
   gap: 0.4rem;
 }
 
-@media (max-width: 720px) {
+/* Mobile Compact Non-Sticky Header -> "+" opens Botanical Glass View Grid Menu */
+@media (max-width: 899px) {
   .topbar {
-    inset-block-start: calc(10px + env(safe-area-inset-top, 0px));
-    margin: calc(10px + env(safe-area-inset-top, 0px)) 0.85rem 0.1rem;
-    padding: 0.62rem 0.74rem;
-    border-radius: 22px;
-    gap: 0.48rem 0.4rem;
+    position: relative;
+    inset-block-start: auto;
+    flex-wrap: nowrap;
+    margin: 0.55rem 0.85rem 0.1rem;
+    padding: 0.44rem 0.48rem 0.44rem 0.62rem;
+    border-radius: 999px;
+    gap: 0.55rem;
+    box-shadow:
+      0 10px 26px -14px rgba(10, 38, 32, 0.18),
+      inset 0 1px 0 var(--specular);
   }
   .brand {
-    gap: 0.46rem;
+    gap: 0.54rem;
   }
   .brand-logo {
     inline-size: 32px;
@@ -342,28 +396,20 @@ a {
     border-radius: 10px;
   }
   .brand-title {
-    font-size: 0.92rem;
+    font-size: 0.96rem;
   }
   .brand-sub {
-    font-size: 0.61rem;
+    font-size: 0.64rem;
   }
+  .brand-live-dot {
+    display: inline-block;
+  }
+  .topbar-badges,
   .topbar-actions {
-    order: 2;
-    margin-inline-start: auto;
-    gap: 0.22rem;
+    display: none;
   }
-  .topbar-actions .icon-btn {
-    inline-size: 31px;
-    block-size: 31px;
-  }
-  .topbar-actions .icon-btn svg {
-    inline-size: 16px;
-    block-size: 16px;
-  }
-  .topbar-badges {
-    order: 3;
-    flex-basis: 100%;
-    margin-inline-start: 0;
+  .mobile-menu-trigger {
+    display: inline-grid;
   }
 }
 
@@ -1706,11 +1752,6 @@ a {
   .glass-card {
     padding: 1rem 0.95rem;
   }
-  .topbar-badges {
-    order: 3;
-    inline-size: 100%;
-    margin-inline-start: 0;
-  }
   .workspace[data-mobile-tab='test'] .canvas-stage,
   .workspace[data-mobile-tab='test'] .overlay-controls,
   .workspace[data-mobile-tab='test'] .hero-diagnosis-card,
@@ -2061,10 +2102,294 @@ dialog::backdrop {
   color: var(--text-muted);
 }
 
+/* ==========================================================================
+   Mobile "+" View Grid Menu (Botanical Glass Top-Layer Bento Sheet)
+   ========================================================================== */
+.grid-menu-dialog {
+  margin: auto auto calc(14px + env(safe-area-inset-bottom, 0px)) auto;
+  max-inline-size: min(440px, calc(100dvw - 20px));
+  inline-size: 100%;
+  border-radius: 28px;
+  background: color-mix(in oklab, var(--glass-strong) 92%, transparent);
+  border: 1px solid color-mix(in oklab, var(--accent) 22%, var(--border));
+  backdrop-filter: blur(28px) saturate(185%);
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  box-shadow:
+    0 28px 64px -18px rgba(8, 28, 24, 0.42),
+    inset 0 1px 0 var(--specular);
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition:
+    opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@starting-style {
+  .grid-menu-dialog[open] {
+    opacity: 0;
+    transform: translateY(20px) scale(0.96);
+  }
+}
+
+.grid-menu-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 0.65rem 1rem 1.05rem;
+}
+
+.sheet-handle {
+  inline-size: 40px;
+  block-size: 4px;
+  border-radius: 999px;
+  margin-inline: auto;
+  background: color-mix(in oklab, var(--text-muted) 32%, transparent);
+}
+
+.grid-menu-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.grid-menu-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.62rem;
+  min-inline-size: 0;
+}
+
+.grid-menu-logo {
+  border-radius: 10px;
+  flex-shrink: 0;
+  box-shadow: 0 6px 16px rgba(25, 105, 90, 0.25);
+}
+
+.grid-menu-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.04rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.grid-menu-close {
+  flex-shrink: 0;
+}
+
+.grid-menu-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.42rem;
+}
+
+.grid-menu-status .pill {
+  font-size: 0.69rem;
+  padding: 0.24rem 0.62rem;
+}
+
+.view-grid-menu {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.grid-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.62rem;
+  min-block-size: 98px;
+  padding: 0.82rem 0.86rem;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: color-mix(in oklab, var(--glass) 86%, transparent);
+  box-shadow: inset 0 1px 0 var(--specular);
+  color: var(--text);
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    transform 140ms ease,
+    border-color 160ms ease,
+    background-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.grid-tile:hover {
+  border-color: color-mix(in oklab, var(--accent) 42%, var(--border));
+  background: color-mix(in oklab, var(--accent-soft) 52%, var(--glass));
+}
+
+.grid-tile:active {
+  transform: scale(0.97);
+}
+
+.grid-tile:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.grid-tile-icon {
+  inline-size: 38px;
+  block-size: 38px;
+  border-radius: 12px;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.grid-tile-icon.tone-emerald {
+  background: color-mix(in oklab, #19695a 16%, transparent);
+  color: var(--accent);
+}
+
+.grid-tile-icon.tone-amber {
+  background: color-mix(in oklab, #d97706 16%, transparent);
+  color: #b45309;
+}
+
+.grid-tile-icon.tone-teal {
+  background: color-mix(in oklab, #0d9488 16%, transparent);
+  color: #0f766e;
+}
+
+.grid-tile-icon.tone-lime {
+  background: color-mix(in oklab, #65a30d 18%, transparent);
+  color: #3f6212;
+}
+
+.grid-tile-icon.tone-forest {
+  background: color-mix(in oklab, #15803d 16%, transparent);
+  color: #166534;
+}
+
+.grid-tile-icon.tone-mint {
+  background: color-mix(in oklab, #059669 16%, transparent);
+  color: #047857;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name='color-scheme'][content='light'])) .grid-tile-icon.tone-amber {
+    color: #fbbf24;
+  }
+  :root:not(:has(> head > meta[name='color-scheme'][content='light'])) .grid-tile-icon.tone-teal {
+    color: #5eead4;
+  }
+  :root:not(:has(> head > meta[name='color-scheme'][content='light'])) .grid-tile-icon.tone-lime {
+    color: #d4ff89;
+  }
+  :root:not(:has(> head > meta[name='color-scheme'][content='light'])) .grid-tile-icon.tone-forest,
+  :root:not(:has(> head > meta[name='color-scheme'][content='light'])) .grid-tile-icon.tone-mint {
+    color: #6ee7b7;
+  }
+}
+
+:root:has(> head > meta[name='color-scheme'][content='dark']) .grid-tile-icon.tone-amber {
+  color: #fbbf24;
+}
+:root:has(> head > meta[name='color-scheme'][content='dark']) .grid-tile-icon.tone-teal {
+  color: #5eead4;
+}
+:root:has(> head > meta[name='color-scheme'][content='dark']) .grid-tile-icon.tone-lime {
+  color: #d4ff89;
+}
+:root:has(> head > meta[name='color-scheme'][content='dark']) .grid-tile-icon.tone-forest,
+:root:has(> head > meta[name='color-scheme'][content='dark']) .grid-tile-icon.tone-mint {
+  color: #6ee7b7;
+}
+
+.grid-tile-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  min-inline-size: 0;
+  inline-size: 100%;
+}
+
+.grid-tile-title {
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.18;
+  color: var(--text);
+}
+
+.grid-tile-sub {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  line-height: 1.25;
+  overflow: clip;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.grid-menu-apk {
+  display: flex;
+  align-items: center;
+  gap: 0.72rem;
+  padding: 0.76rem 0.9rem;
+  border-radius: 18px;
+  text-decoration: none;
+  background: linear-gradient(135deg, #10493e 0%, #19695a 65%, #2f8566 100%);
+  border: 1px solid rgba(212, 255, 137, 0.34);
+  color: #ffffff;
+  box-shadow: 0 12px 26px -12px rgba(17, 74, 62, 0.55);
+  transition: transform 140ms ease, filter 140ms ease;
+}
+
+.grid-menu-apk[hidden] {
+  display: none;
+}
+
+.grid-menu-apk:active {
+  transform: scale(0.98);
+}
+
+.grid-menu-apk-icon {
+  inline-size: 38px;
+  block-size: 38px;
+  border-radius: 12px;
+  display: inline-grid;
+  place-items: center;
+  background: rgba(212, 255, 137, 0.18);
+  color: #d4ff89;
+  flex-shrink: 0;
+}
+
+.grid-menu-apk-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-inline-size: 0;
+  flex: 1 1 auto;
+}
+
+.grid-menu-apk-copy strong {
+  font-family: var(--font-display);
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.grid-menu-apk-copy span {
+  font-size: 0.7rem;
+  color: rgba(236, 255, 224, 0.84);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .prob-row-btn,
   .action-tile,
-  .progress-fill {
+  .progress-fill,
+  .mobile-menu-trigger,
+  .mobile-menu-trigger svg,
+  .grid-menu-dialog,
+  .grid-tile,
+  .grid-menu-apk {
     transition: none !important;
   }
 }

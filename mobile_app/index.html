@@ -60,9 +60,25 @@
           />
           <div class="brand-copy">
             <span class="brand-title">Zenith-MedFound</span>
-            <span class="brand-sub">Edge Clinical Studio · 224² ONNX</span>
+            <span class="brand-sub"><span class="brand-live-dot" aria-hidden="true"></span>Edge Clinical Studio · 224² ONNX</span>
           </div>
         </div>
+
+        <button
+          type="button"
+          id="btn-mobile-menu"
+          class="mobile-menu-trigger"
+          aria-label="Abrir menú clínico"
+          aria-haspopup="dialog"
+          aria-controls="dlg-mobile-menu"
+          aria-expanded="false"
+          title="Menú clínico"
+        >
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+        </button>
 
         <div class="topbar-badges">
           <span id="privacy-pill" class="pill pill-privacy" title="Las imágenes nunca salen de tu teléfono o navegador">
@@ -564,6 +580,143 @@
         </button>
       </nav>
     </div>
+
+    <!-- Native Modal Dialog: Mobile View Grid Menu (+ button) -->
+    <dialog id="dlg-mobile-menu" class="grid-menu-dialog" closedby="any" aria-labelledby="dlg-mobile-menu-title">
+      <div class="grid-menu-sheet">
+        <div class="sheet-handle" aria-hidden="true"></div>
+        <div class="grid-menu-head">
+          <div class="grid-menu-brand">
+            <img src="./icons/zenith-icon.svg" alt="" class="grid-menu-logo" width="34" height="34" aria-hidden="true" />
+            <div class="brand-copy">
+              <h1 id="dlg-mobile-menu-title" class="grid-menu-title">Menú Clínico</h1>
+              <span class="brand-sub">Edge Clinical Studio · 224² ONNX</span>
+            </div>
+          </div>
+          <form method="dialog">
+            <button type="submit" value="close" id="btn-close-mobile-menu" class="icon-btn grid-menu-close" aria-label="Cerrar menú" autofocus>✕</button>
+          </form>
+        </div>
+
+        <div class="grid-menu-status">
+          <span class="pill pill-privacy">
+            <span class="dot-live" aria-hidden="true"></span>
+            <span id="menu-privacy-text">100% Local · 0 KB Nube</span>
+          </span>
+          <span id="menu-backend-badge" class="pill pill-tech">Iniciando ONNX…</span>
+        </div>
+
+        <div class="view-grid-menu" role="group" aria-label="Accesos rápidos">
+          <button type="button" id="tile-menu-lang" class="grid-tile">
+            <span class="grid-tile-icon tone-emerald" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="2" y1="12" x2="22" y2="12"></line>
+                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+              </svg>
+            </span>
+            <span class="grid-tile-copy">
+              <strong id="lbl-menu-lang-title" class="grid-tile-title">Idioma</strong>
+              <span id="lbl-menu-lang-sub" class="grid-tile-sub">Cambiar a English</span>
+            </span>
+          </button>
+
+          <button type="button" id="tile-menu-theme" class="grid-tile">
+            <span class="grid-tile-icon tone-amber" aria-hidden="true">
+              <svg class="icon-sun" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="4"></circle>
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+              </svg>
+              <svg class="icon-moon" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+              </svg>
+            </span>
+            <span class="grid-tile-copy">
+              <strong id="lbl-menu-theme-title" class="grid-tile-title">Apariencia</strong>
+              <span id="lbl-menu-theme-sub" class="grid-tile-sub">Modo Claro</span>
+            </span>
+          </button>
+
+          <button type="button" id="tile-menu-cache" class="grid-tile">
+            <span class="grid-tile-icon tone-teal" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+                <path d="M3 5v14a9 3 0 0 0 18 0V5"></path>
+                <path d="M3 12a9 3 0 0 0 18 0"></path>
+              </svg>
+            </span>
+            <span class="grid-tile-copy">
+              <strong id="lbl-menu-cache-title" class="grid-tile-title">Caché Offline</strong>
+              <span id="lbl-menu-cache-sub" class="grid-tile-sub">Modelos y hardware</span>
+            </span>
+          </button>
+
+          <button type="button" id="tile-menu-about" class="grid-tile">
+            <span class="grid-tile-icon tone-lime" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                <path d="m9 12 2 2 4-4"></path>
+              </svg>
+            </span>
+            <span class="grid-tile-copy">
+              <strong id="lbl-menu-about-title" class="grid-tile-title">Verificación</strong>
+              <span id="lbl-menu-about-sub" class="grid-tile-sub">Lean 4 · 66 teoremas</span>
+            </span>
+          </button>
+
+          <button type="button" id="tile-menu-compare" class="grid-tile">
+            <span class="grid-tile-icon tone-forest" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+                <polyline points="2 17 12 22 22 17"></polyline>
+                <polyline points="2 12 12 17 22 12"></polyline>
+              </svg>
+            </span>
+            <span class="grid-tile-copy">
+              <strong id="lbl-menu-compare-title" class="grid-tile-title">Comparar 3 IA</strong>
+              <span id="lbl-menu-compare-sub" class="grid-tile-sub">v5 · v5.5 · ConvNeXt</span>
+            </span>
+          </button>
+
+          <button type="button" id="tile-menu-export" class="grid-tile">
+            <span class="grid-tile-icon tone-mint" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+            </span>
+            <span class="grid-tile-copy">
+              <strong id="lbl-menu-export-title" class="grid-tile-title">Exportar PNG</strong>
+              <span id="lbl-menu-export-sub" class="grid-tile-sub">Reporte clínico local</span>
+            </span>
+          </button>
+        </div>
+
+        <a
+          href="./downloads/zenith-medfound-v1.1.0.apk"
+          download="zenith-medfound-v1.1.0.apk"
+          id="tile-menu-apk"
+          class="grid-menu-apk"
+        >
+          <span class="grid-menu-apk-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="5" y="2" width="14" height="20" rx="2.5"></rect>
+              <path d="M12 7v7"></path>
+              <polyline points="9 11 12 14 15 11"></polyline>
+              <line x1="10" y1="18" x2="14" y2="18"></line>
+            </svg>
+          </span>
+          <span class="grid-menu-apk-copy">
+            <strong id="lbl-menu-apk-title">Descargar App Android (.apk)</strong>
+            <span id="lbl-menu-apk-sub">v1.1.0 · 21.7 MB · 100% Offline</span>
+          </span>
+          <svg class="action-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </a>
+      </div>
+    </dialog>
 
     <!-- Native Modal Dialog: Lean 4 Certification & Clinical Disclaimer -->
     <dialog id="dlg-about" closedby="any" aria-labelledby="dlg-about-title">

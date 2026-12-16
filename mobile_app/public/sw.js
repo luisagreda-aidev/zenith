@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'zenith-medfound-shell-v3';
+const SHELL_CACHE = 'zenith-medfound-shell-v4';
 const MODEL_CACHE_PREFIX = 'zenith-medfound-onnx-';
 
 self.addEventListener('install', (event) => {

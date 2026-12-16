@@ -194,6 +194,9 @@ const elProvenanceGrid = document.getElementById('provenance-grid')!;
 const elWorkspace = document.getElementById('workspace-root')!;
 const elDlgAbout = document.getElementById('dlg-about') as HTMLDialogElement;
 const elDlgCache = document.getElementById('dlg-cache') as HTMLDialogElement;
+const elDlgMobileMenu = document.getElementById('dlg-mobile-menu') as HTMLDialogElement;
+const elBtnMobileMenu = document.getElementById('btn-mobile-menu') as HTMLButtonElement;
+const elMenuBackendBadge = document.getElementById('menu-backend-badge')!;
 const elCacheSummary = document.getElementById('cache-hw-summary')!;
 const elCacheList = document.getElementById('cache-file-list')!;
 const elBtnClearCache = document.getElementById('btn-clear-cache') as HTMLButtonElement;
@@ -326,8 +329,30 @@ function applyStaticTranslations() {
   elBtnClearCache.textContent = s.cacheClear;
   setText('lbl-cache-close', s.cacheClose);
 
+  // Mobile "+" View Grid Menu translations
+  elBtnMobileMenu.setAttribute('aria-label', s.menuOpenAria);
+  elBtnMobileMenu.setAttribute('title', s.menuTitle);
+  document.getElementById('btn-close-mobile-menu')?.setAttribute('aria-label', s.menuCloseAria);
+  setText('dlg-mobile-menu-title', s.menuTitle);
+  setText('menu-privacy-text', s.privacyBadge);
+  setText('lbl-menu-lang-title', s.menuLangTitle);
+  setText('lbl-menu-lang-sub', s.menuLangSub);
+  setText('lbl-menu-theme-title', s.menuThemeTitle);
+  setText('lbl-menu-cache-title', s.menuCacheTitle);
+  setText('lbl-menu-cache-sub', s.menuCacheSub);
+  setText('lbl-menu-about-title', s.menuAboutTitle);
+  setText('lbl-menu-about-sub', s.menuAboutSub);
+  setText('lbl-menu-compare-title', s.menuCompareTitle);
+  setText('lbl-menu-compare-sub', s.menuCompareSub);
+  setText('lbl-menu-export-title', s.menuExportTitle);
+  setText('lbl-menu-export-sub', s.menuExportSub);
+  setText('lbl-menu-apk-title', s.menuApkTitle);
+  setText('lbl-menu-apk-sub', s.menuApkSub);
+  updateMenuThemeLabel();
+
   if (!lastInference) {
     elBackendBadge.textContent = s.backendInit;
+    elMenuBackendBadge.textContent = s.backendInit;
   }
 }
 
@@ -630,8 +655,9 @@ function renderInferenceResults(res: InferenceResponse) {
   updateGauge(res.topProb);
   elKpiEntropy.textContent = res.entropy.toFixed(3);
   elLatencyPill.textContent = `${res.latencyMs.toFixed(1)} ms`;
-  elBackendBadge.textContent =
-    res.backend === 'webgpu' ? 'ONNX · WebGPU' : 'ONNX · WASM SIMD';
+  const backendLabel = res.backend === 'webgpu' ? 'ONNX · WebGPU' : 'ONNX · WASM SIMD';
+  elBackendBadge.textContent = backendLabel;
+  elMenuBackendBadge.textContent = backendLabel;
   const mb = (res.modelBytes / 1024 / 1024).toFixed(1);
   elSourcePill.textContent =
     res.modelSource === 'local-bundle'
@@ -1289,14 +1315,27 @@ function renderCacheStats(stats: {
   }
 }
 
+function getActiveColorScheme(): 'dark' | 'light' {
+  const osDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const stored =
+    elColorSchemeMeta.content === 'dark' || elColorSchemeMeta.content === 'light'
+      ? elColorSchemeMeta.content
+      : null;
+  return stored ?? (osDark ? 'dark' : 'light');
+}
+
+function updateMenuThemeLabel() {
+  const el = document.getElementById('lbl-menu-theme-sub');
+  if (!el) return;
+  const s = t();
+  el.textContent = getActiveColorScheme() === 'dark' ? s.menuThemeDark : s.menuThemeLight;
+}
+
 // Two-state color-scheme toggle synchronized with <meta name="color-scheme"> (Modern Web Guidance)
 function toggleColorScheme() {
   const osDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
   const osScheme = osDark ? 'dark' : 'light';
-  const stored = elColorSchemeMeta.content === 'dark' || elColorSchemeMeta.content === 'light'
-    ? elColorSchemeMeta.content
-    : null;
-  const currentRendered = stored ?? osScheme;
+  const currentRendered = getActiveColorScheme();
   const target = currentRendered === 'dark' ? 'light' : 'dark';
 
   if (target === osScheme) {
@@ -1314,6 +1353,7 @@ function toggleColorScheme() {
       // Ignore storage errors
     }
   }
+  updateMenuThemeLabel();
 }
 
 function setRoiPrecision(grid: 3 | 5) {
@@ -1577,10 +1617,56 @@ function wireEvents() {
     setLanguage(activeLang === 'es' ? 'en' : 'es', true);
   });
 
+  // Mobile "+" View Grid Menu triggers & tiles
+  elBtnMobileMenu.addEventListener('click', () => {
+    if (elDlgMobileMenu.open) {
+      elDlgMobileMenu.close();
+      return;
+    }
+    updateMenuThemeLabel();
+    elMenuBackendBadge.textContent = elBackendBadge.textContent;
+    elBtnMobileMenu.setAttribute('aria-expanded', 'true');
+    elDlgMobileMenu.showModal();
+  });
+
+  elDlgMobileMenu.addEventListener('close', () => {
+    elBtnMobileMenu.setAttribute('aria-expanded', 'false');
+  });
+
+  document.getElementById('tile-menu-lang')?.addEventListener('click', () => {
+    setLanguage(activeLang === 'es' ? 'en' : 'es', true);
+  });
+
+  document.getElementById('tile-menu-theme')?.addEventListener('click', () => {
+    toggleColorScheme();
+  });
+
+  document.getElementById('tile-menu-cache')?.addEventListener('click', () => {
+    elDlgMobileMenu.close();
+    void openCacheDialog();
+  });
+
+  document.getElementById('tile-menu-about')?.addEventListener('click', () => {
+    elDlgMobileMenu.close();
+    elDlgAbout.showModal();
+  });
+
+  document.getElementById('tile-menu-compare')?.addEventListener('click', () => {
+    elDlgMobileMenu.close();
+    setMobileTab('diagnose');
+    void runCompareAllModels();
+  });
+
+  document.getElementById('tile-menu-export')?.addEventListener('click', () => {
+    elDlgMobileMenu.close();
+    void handleExportPng();
+  });
+
   window.addEventListener('storage', (e) => {
     if (e.key === 'color-scheme') {
       elColorSchemeMeta.content =
         e.newValue === 'light' || e.newValue === 'dark' ? e.newValue : 'light dark';
+      updateMenuThemeLabel();
     }
     if (e.key === 'zenith-lang' && (e.newValue === 'es' || e.newValue === 'en')) {
       setLanguage(e.newValue, false);
@@ -1603,6 +1689,7 @@ async function bootstrap() {
   if (Capacitor.isNativePlatform()) {
     document.getElementById('apk-download-card')?.setAttribute('hidden', '');
     document.getElementById('btn-download-apk')?.setAttribute('hidden', '');
+    document.getElementById('tile-menu-apk')?.setAttribute('hidden', '');
   }
   applyStaticTranslations();
   populateModalitySelect();

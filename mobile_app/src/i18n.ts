@@ -185,6 +185,24 @@ export interface UiStrings {
   sourceHf: (mb: string) => string;
   sampleTagOfficial: string;
   localTagPrefix: string;
+  menuOpenAria: string;
+  menuCloseAria: string;
+  menuTitle: string;
+  menuLangTitle: string;
+  menuLangSub: string;
+  menuThemeTitle: string;
+  menuThemeLight: string;
+  menuThemeDark: string;
+  menuCacheTitle: string;
+  menuCacheSub: string;
+  menuAboutTitle: string;
+  menuAboutSub: string;
+  menuCompareTitle: string;
+  menuCompareSub: string;
+  menuExportTitle: string;
+  menuExportSub: string;
+  menuApkTitle: string;
+  menuApkSub: string;
 }
 
 export const STRINGS: Record<Lang, UiStrings> = {
@@ -330,6 +348,24 @@ export const STRINGS: Record<Lang, UiStrings> = {
     sourceHf: (mb) => `HF → Cached ${mb} MB`,
     sampleTagOfficial: 'Test Oficial',
     localTagPrefix: 'Local',
+    menuOpenAria: 'Abrir menú clínico',
+    menuCloseAria: 'Cerrar menú',
+    menuTitle: 'Menú Clínico',
+    menuLangTitle: 'Idioma',
+    menuLangSub: 'Cambiar a English',
+    menuThemeTitle: 'Apariencia',
+    menuThemeLight: 'Modo Claro',
+    menuThemeDark: 'Modo Oscuro',
+    menuCacheTitle: 'Caché Offline',
+    menuCacheSub: 'Modelos y hardware',
+    menuAboutTitle: 'Verificación',
+    menuAboutSub: 'Lean 4 · 66 teoremas',
+    menuCompareTitle: 'Comparar 3 IA',
+    menuCompareSub: 'v5 · v5.5 · ConvNeXt',
+    menuExportTitle: 'Exportar PNG',
+    menuExportSub: 'Reporte clínico local',
+    menuApkTitle: 'Descargar App Android (.apk)',
+    menuApkSub: 'v1.1.0 · 21.7 MB · 100% Offline',
   },
   en: {
     pageTitle: 'Zenith-MedFound · Local Edge Diagnostics',
@@ -473,5 +509,23 @@ export const STRINGS: Record<Lang, UiStrings> = {
     sourceHf: (mb) => `HF → Cached ${mb} MB`,
     sampleTagOfficial: 'Official Test',
     localTagPrefix: 'Local',
+    menuOpenAria: 'Open clinical menu',
+    menuCloseAria: 'Close menu',
+    menuTitle: 'Clinical Menu',
+    menuLangTitle: 'Language',
+    menuLangSub: 'Switch to Español',
+    menuThemeTitle: 'Appearance',
+    menuThemeLight: 'Light Mode',
+    menuThemeDark: 'Dark Mode',
+    menuCacheTitle: 'Offline Cache',
+    menuCacheSub: 'Models & hardware',
+    menuAboutTitle: 'Verification',
+    menuAboutSub: 'Lean 4 · 66 theorems',
+    menuCompareTitle: 'Compare 3 AI',
+    menuCompareSub: 'v5 · v5.5 · ConvNeXt',
+    menuExportTitle: 'Export PNG',
+    menuExportSub: 'Local clinical report',
+    menuApkTitle: 'Download Android App (.apk)',
+    menuApkSub: 'v1.1.0 · 21.7 MB · 100% Offline',
   },
 };

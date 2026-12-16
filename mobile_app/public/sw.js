@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'zenith-medfound-shell-v4';
+const SHELL_CACHE = 'zenith-medfound-shell-v5';
 const MODEL_CACHE_PREFIX = 'zenith-medfound-onnx-';
 
 self.addEventListener('install', (event) => {
@@ -61,9 +61,14 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // App shell (HTML, JS, CSS, SVG, JSON): Network-First with Offline Cache Fallback
+  // App shell (HTML, JS, CSS, SVG, JSON): Network-First (bypassing HTTP cache on navigations) with Offline Fallback
+  const netReq =
+    req.mode === 'navigate' || url.pathname === '/' || url.pathname.endsWith('/index.html')
+      ? new Request(req, { cache: 'no-store' })
+      : req;
+
   event.respondWith(
-    fetch(req)
+    fetch(netReq)
       .then((resp) => {
         if (resp && resp.status === 200 && resp.type === 'basic') {
           const clone = resp.clone();
